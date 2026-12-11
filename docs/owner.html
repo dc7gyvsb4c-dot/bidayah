@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
 <title>BIDAYAH Orders</title>
 <meta name="claude:search" content="The private order book for the BIDAYAH clothing store. Orders from the website arrive here live; sees orders grouped by day with status, payment UTR and totals, sends the customer a payment code and a shipping ID through WhatsApp. A clean white order dashboard with a pink and orange accent.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
@@ -80,14 +81,14 @@ textarea{resize:vertical;min-height:96px}
 <body>
 <div class="wrap">
 <header>
-  <div class="top"><div><div class="brand">BIDAYAH</div><h1>Orders</h1></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div class="sync" id="sync"><i></i><span>Signed out</span></div><button id="out" class="mono" style="font-size:12px;color:var(--dim);min-height:32px" hidden>Sign out</button></div></div>
+  <div class="top"><div><div class="brand">BIDAYAH</div><h1>Orders</h1></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div class="sync" id="sync"><i></i><span>Signed out</span></div><span id="who" class="mono" style="font-size:11px;color:var(--dim)"></span><button id="out" class="mono" style="font-size:12px;color:var(--dim);min-height:32px" hidden>Sign out</button></div></div>
   <div class="stats" id="stats"></div>
 </header>
 
 <section class="add" id="gate" aria-labelledby="gH">
   <h2 id="gH">Owner sign in</h2>
-  <p>Enter your BIDAYAH owner password. This phone remembers it until you sign out.</p>
-  <form id="gF" style="display:flex;gap:8px;flex-wrap:wrap"><input id="pw" type="password" autocomplete="current-password" placeholder="Owner password" aria-label="Owner password" style="flex:1 1 200px"><button class="btn go" type="submit">Open orders</button></form>
+  <p>Sign in with the BIDAYAH owner Google account. Only that account can see orders.</p>
+  <button class="btn go" id="gB" style="align-self:flex-start"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#fff" opacity=".85" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#fff" opacity=".7" d="M6.4 14a6 6 0 0 1 0-3.9V7.5H3.1a10 10 0 0 0 0 9z"/><path fill="#fff" opacity=".55" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.7 9.4 5.9 12 5.9z"/></svg>Sign in with Google</button>
   <p class="note err" id="gN" role="status"></p>
 </section>
 <div class="alert" id="alert" hidden role="status"></div>
@@ -100,89 +101,112 @@ textarea{resize:vertical;min-height:96px}
 <li>Send your payment details on WhatsApp. When the screenshot arrives and the money is in, tap <b>Payment OK · send code</b>. WhatsApp opens with the customer's 4-digit code ready; tap Send.</li>
 <li>The customer enters their UTR and the code on the store and sees “Order placed”. The UTR appears here by itself and the order moves to <b>Paid</b>.</li>
 <li>When you ship, type the courier's tracking number in <b>Shipping ID</b> and tap <b>Send</b>. WhatsApp opens with “This is your shipping ID”; tap Send. The order moves to <b>Shipped</b>.</li>
-</ol><p>Orders are kept on the BIDAYAH server, so they are there on any phone or laptop where you sign in. Keep this page open (or check it often) and new orders appear within a few seconds.</p></details>
+</ol><p>Orders are kept in your free Firebase database, so they are there on any phone or laptop where you sign in with your owner Google account. New orders appear here within a second while the page is open.</p></details>
 </div>
 
+<script src="config.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
+const CFG=window.BDY||{};
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inr=n=>'₹'+(+n||0).toLocaleString('en-IN');
 const digits=n=>String(n||'').replace(/[^0-9]/g,'');
 const wa=(n,t)=>`https://wa.me/${digits(n)}?text=${encodeURIComponent(t)}`;
 const ST={new:['New','#d23a7a',0],ok:['Code sent','#c77d12',1],paid:['Paid','#1a7fc0',2],shipped:['Shipped','#1a9e5c',3]};
-let OR=[],filt='all',q='',pw='',timer=null,known=null,editing=false;
-try{pw=localStorage.getItem('bdy_owner')||''}catch(e){}
+let OR=[],CODES={},codesReady=false,filt='all',q='',known=null,editing=false,F=null,user=null,unsubs=[];
+const ms=t=>t&&t.toMillis?t.toMillis():(+t||Date.now());
 
 function setSync(c,t){$('sync').className='sync '+c;$('sync').lastElementChild.textContent=t}
-async function call(path,method='GET',body){const r=await fetch(path,{method,headers:{authorization:'Bearer '+pw,'content-type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
-  let d={};try{d=await r.json()}catch(e){}if(r.status===401){signOut('Wrong password.');throw new Error('auth')}if(!r.ok)throw new Error(d.error||'Server error');return d}
-function signOut(msg){pw='';try{localStorage.removeItem('bdy_owner')}catch(e){}clearInterval(timer);OR=[];known=null;$('gate').hidden=false;$('tools').hidden=true;$('out').hidden=true;$('list').innerHTML='';$('stats').innerHTML='';$('alert').hidden=true;$('gN').textContent=msg||'';setSync('','Signed out')}
-async function load(){try{const d=await call('/api/admin/orders');const fresh=d.orders.filter(o=>o.status==='new'&&!o.seen);
-    if(known){const added=d.orders.filter(o=>!known.has(o.id));if(added.length){beep();$('alert').textContent=`🔔 ${added.length} new order${added.length>1?'s':''} just came in`;$('alert').hidden=false}}
-    known=new Set(d.orders.map(o=>o.id));OR=d.orders;document.title=(fresh.length?`(${fresh.length}) `:'')+'BIDAYAH Orders';
-    setSync('ok','Live · updated '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}));if(!editing)render()}
-  catch(e){if(e.message!=='auth')setSync('bad','Can’t reach server · retrying')}}
-function start(){$('gate').hidden=true;$('tools').hidden=false;$('out').hidden=false;setSync('','Loading…');load();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load()},8000)}
-$('gF').addEventListener('submit',async e=>{e.preventDefault();pw=$('pw').value;if(!pw){$('gN').textContent='Enter your password.';return}
-  $('gN').textContent='Checking…';try{await call('/api/admin/orders');try{localStorage.setItem('bdy_owner',pw)}catch(x){}$('pw').value='';$('gN').textContent='';start()}catch(err){if(err.message!=='auth')$('gN').textContent=err.message}});
-$('out').addEventListener('click',()=>signOut());
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pw)load()});
+function gateMsg(t){$('gN').textContent=t||''}
+async function init(){
+  if(!CFG.firebase||!CFG.firebase.apiKey){gateMsg('Firebase is not set up yet.');$('gB').disabled=true;return}
+  const m=await import('./fb.js');const app=m.initializeApp(CFG.firebase);F={m,db:m.getFirestore(app),auth:m.getAuth(app)};if(CFG.emulator){m.connectFirestoreEmulator(F.db,'127.0.0.1',8085);m.connectAuthEmulator(F.auth,'http://127.0.0.1:9099',{disableWarnings:true})}
+  m.getRedirectResult(F.auth).catch(()=>{});
+  m.onAuthStateChanged(F.auth,u=>{user=u;unsubs.forEach(f=>f());unsubs=[];OR=[];CODES={};codesReady=false;known=null;
+    if(!u){$('gate').hidden=false;$('tools').hidden=true;$('out').hidden=true;$('list').innerHTML='';$('stats').innerHTML='';setSync('','Signed out');return}
+    if(CFG.owner&&u.email.toLowerCase()!==CFG.owner.toLowerCase()){gateMsg(`${u.email} is not the BIDAYAH owner account.`);m.signOut(F.auth);return}
+    gateMsg('');$('gate').hidden=true;$('tools').hidden=false;$('out').hidden=false;$('who').textContent=u.email;setSync('','Loading…');
+    subscribe(u,0)});
+}
+async function subscribe(u,tries){const m=F.m;
+    try{await u.getIdToken()}catch(e){}
+    await new Promise(r=>setTimeout(r,tries?1500:300));if(user!==u)return;
+    unsubs.forEach(f=>f());unsubs=[];
+    const qy=m.query(m.collection(F.db,'orders'),m.orderBy('at','desc'),m.limit(1000));
+    unsubs.push(m.onSnapshot(qy,s=>{const list=s.docs.map(d=>({...d.data(),doc:d.id}));
+      if(known&&!s.metadata.fromCache){const added=list.filter(o=>!known.has(o.doc));if(added.length){beep();$('alert').textContent=`🔔 ${added.length} new order${added.length>1?'s':''} just came in`;$('alert').hidden=false}}
+      if(!s.metadata.fromCache)known=new Set(list.map(o=>o.doc));OR=list;
+      const fresh=OR.filter(o=>o.status==='new'&&!o.seen).length;document.title=(fresh?`(${fresh}) `:'')+'BIDAYAH Orders';
+      setSync(s.metadata.fromCache?'':'ok',s.metadata.fromCache?'Connecting…':'Live');ensureCodes();if(!editing)render()},
+      e=>{if(e.code==='permission-denied'&&tries<4&&user===u){setSync('','Loading…');subscribe(u,tries+1);return}setSync('bad',e.code==='permission-denied'?'This account can’t read orders':'Offline · reload to reconnect')}));
+    unsubs.push(m.onSnapshot(m.collection(F.db,'codes'),s=>{CODES={};s.docs.forEach(d=>CODES[d.id]=d.data().code);if(!s.metadata.fromCache){codesReady=true;ensureCodes()}if(!editing)render()},()=>{}));
+}
+const making=new Set();
+async function ensureCodes(){if(!codesReady)return;for(const o of OR){if(CODES[o.doc]||making.has(o.doc)||o.status==='shipped')continue;making.add(o.doc);
+  const c=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);try{await F.m.setDoc(F.m.doc(F.db,'codes',o.doc),{code:c})}catch(e){}}}
+$('gB').addEventListener('click',async()=>{if(!F)return;gateMsg('');const p=new F.m.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  try{await F.m.signInWithPopup(F.auth,p)}catch(e){if(/popup/.test(e.code||''))F.m.signInWithRedirect(F.auth,p);else gateMsg('Sign-in did not finish. Try again.')}});
+$('out').addEventListener('click',()=>F&&F.m.signOut(F.auth));
 let actx=null;document.addEventListener('pointerdown',()=>{if(!actx)try{actx=new AudioContext()}catch(e){}},{once:true});
 function beep(){if(!actx)return;try{[0,.18].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880+t*1200;g.gain.setValueAtTime(.0001,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.25,actx.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+t+.16);o.connect(g).connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.2)})}catch(e){}}
 
 const today=()=>new Date().toDateString();
 function dayName(d){const y=new Date(Date.now()-864e5).toDateString();return d===today()?'Today':d===y?'Yesterday':new Date(d).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
-function render(){
+function render(){if(!user)return;
   const cnt=k=>OR.filter(o=>o.status===k).length;
-  $('stats').innerHTML=[['all','orders today',OR.filter(o=>new Date(o.at).toDateString()===today()).length],['wait','waiting payment',cnt('new')+cnt('ok')],['paid','to ship',cnt('paid')],['shipped','shipped',cnt('shipped')]]
+  $('stats').innerHTML=[['all','orders today',OR.filter(o=>new Date(ms(o.at)).toDateString()===today()).length],['wait','waiting payment',cnt('new')+cnt('ok')],['paid','to ship',cnt('paid')],['shipped','shipped',cnt('shipped')]]
     .map(([k,l,n])=>`<button data-f="${k}" aria-pressed="${filt===k}"><b>${n}</b>${l}</button>`).join('');
   $('chips').innerHTML=[['all','All'],['wait','Waiting payment'],['paid','To ship'],['shipped','Shipped']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${k===filt}">${l}</button>`).join('');
   const s=q.toLowerCase();
   const list=OR.filter(o=>filt==='all'||(filt==='wait'?o.status==='new'||o.status==='ok':o.status===filt))
-    .filter(o=>!s||[o.id,o.name,o.phone,o.utr,o.ship,o.city].join(' ').toLowerCase().includes(s)).sort((a,b)=>b.at-a.at);
+    .filter(o=>!s||[o.orderId,o.name,o.phone,o.utr,o.ship,o.city].join(' ').toLowerCase().includes(s)).sort((a,b)=>ms(b.at)-ms(a.at));
   if(!list.length){$('list').innerHTML=`<div class="empty">${OR.length?'No orders match.':'No orders yet.<br>When a customer taps “Let’s goooo”, the order shows up here by itself.'}</div>`;return}
-  const days=new Map();list.forEach(o=>{const d=new Date(o.at).toDateString();if(!days.has(d))days.set(d,[]);days.get(d).push(o)});
+  const days=new Map();list.forEach(o=>{const d=new Date(ms(o.at)).toDateString();if(!days.has(d))days.set(d,[]);days.get(d).push(o)});
   $('list').innerHTML=[...days].map(([d,os])=>`<div class="day"><h3>${dayName(d)}</h3><span>${os.length} order${os.length>1?'s':''} · ${inr(os.reduce((a,o)=>a+(+o.tot||0),0))}</span></div>`+os.map(card).join('')).join('');
 }
-const first=o=>(o.name||'').split(' ')[0];
-const okMsg=o=>`Hi ${first(o)}! ✅ We received your payment for BIDAYAH order ${o.id}.\n\nYour code: ${o.code}\n\nGo back to the BIDAYAH page (the Let's goooo page), enter your payment UTR number and this code to place your order.`;
-const shipMsg=(o,sid)=>`Hi ${first(o)}! 📦 Your BIDAYAH order ${o.id} is shipped.\n\nThis is your shipping ID: ${sid}\n\nThank you for shopping with BIDAYAH 💜`;
-function card(o){const st=ST[o.status]||ST.new,ph=digits(o.phone).length>=8,isNew=o.status==='new'&&!o.seen;
-  return `<article class="oc${isNew?' fresh':''}" data-id="${esc(o.id)}">
-  <div class="oh"><span class="id mono">${esc(o.id)}</span><span class="st" style="background:${st[1]}">${st[0]}</span>${isNew?'<span class="newb">Unread</span>':''}<time>${new Date(o.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</time></div>
+const first=o=>String(o.name||'').split(' ')[0];
+const okMsg=(o,code)=>`Hi ${first(o)}! ✅ We received your payment for BIDAYAH order ${o.orderId}.\n\nYour code: ${code}\n\nGo back to the BIDAYAH page (the Let's goooo page), enter your payment UTR number and this code to place your order.`;
+const shipMsg=(o,sid)=>`Hi ${first(o)}! 📦 Your BIDAYAH order ${o.orderId} is shipped.\n\nThis is your shipping ID: ${sid}\n\nThank you for shopping with BIDAYAH 💜`;
+function card(o){const st=ST[o.status]||ST.new,ph=digits(o.phone).length>=8,isNew=o.status==='new'&&!o.seen,code=CODES[o.doc];
+  const items=Array.isArray(o.items)?o.items:[];
+  return `<article class="oc${isNew?' fresh':''}" data-id="${esc(o.doc)}">
+  <div class="oh"><span class="id mono">${esc(o.orderId)}</span><span class="st" style="background:${st[1]}">${st[0]}</span>${isNew?'<span class="newb">Unread</span>':''}<time>${new Date(ms(o.at)).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</time></div>
   <div class="track" aria-hidden="true">${[0,1,2,3].map(i=>`<div class="${i<=st[2]?'on':''}"></div>`).join('')}</div>
   <div class="tl" aria-hidden="true"><span>Ordered</span><span>Code sent</span><span>Paid</span><span>Shipped</span></div>
   <div class="who"><b>${esc(o.name)||'No name'}</b>${o.phone?` · <a href="https://wa.me/${digits(o.phone)}" target="_blank" rel="noopener">${esc(o.phone)}</a>`:''}<br><span>${esc(o.addr)}${o.city?', '+esc(o.city):''}${o.pin?' - '+esc(o.pin):''}</span></div>
-  <ul class="items">${(o.items||[]).map(i=>`<li><span>${esc(i.name)} · ${esc(i.s)} × ${+i.q||1}</span><b>${inr(i.price*i.q)}</b></li>`).join('')}</ul>
+  <ul class="items">${items.map(i=>`<li><span>${esc(i.name)} · ${esc(i.s)} × ${+i.q||1}</span><b>${inr((+i.price||0)*(+i.q||1))}</b></li>`).join('')}</ul>
   <div class="items" style="font-size:14px;color:var(--dim)"><li><span>Delivery</span><b>${o.del?inr(o.del):'Free'}</b></li></div>
   <div class="tot"><span>Total</span><span>${inr(o.tot)}</span></div>
-  ${ph?`<a class="btn wa" data-act="ok" href="${esc(wa(o.phone,okMsg(o)))}" target="_blank" rel="noopener">${o.status==='new'?'Payment OK · send code':'Send code again'}</a>`:'<p class="note err">No customer number on this order.</p>'}
-  <div class="row"><label>Payment UTR<input data-k="utr" value="${esc(o.utr)}" placeholder="from the customer" autocomplete="off"></label><span class="code mono">Code ${esc(o.code)}</span></div>
+  ${!ph?'<p class="note err">No customer number on this order.</p>':!code?'<p class="note">Preparing the payment code…</p>':`<a class="btn wa" data-act="ok" href="${esc(wa(o.phone,okMsg(o,code)))}" target="_blank" rel="noopener">${o.status==='new'?'Payment OK · send code':'Send code again'}</a>`}
+  <div class="row"><label>Payment UTR<input data-k="utr" value="${esc(o.utr)}" placeholder="from the customer" autocomplete="off"></label><span class="code mono">${code?'Code '+esc(code):''}</span></div>
   <div class="row"><label>Shipping ID<input data-k="ship" value="${esc(o.ship)}" placeholder="courier tracking number" autocomplete="off"></label><a class="btn" data-act="ship" target="_blank" rel="noopener" href="${o.ship&&ph?esc(wa(o.phone,shipMsg(o,o.ship))):'#'}" aria-disabled="${!(o.ship&&ph)}">Send</a></div>
   <button class="del" data-act="del">Delete order</button>
 </article>`}
 
-const find=el=>{const c=el.closest('.oc');return c&&OR.find(o=>o.id===c.dataset.id)};
-async function patch(o,b){try{const n=await call('/api/admin/order/'+o.id,'PATCH',b);Object.assign(o,n);render()}catch(e){if(e.message!=='auth'){setSync('bad','Not saved · '+e.message)}}}
+const find=el=>{const c=el.closest('.oc');return c&&OR.find(o=>o.doc===c.dataset.id)};
+async function patch(o,b){try{await F.m.updateDoc(F.m.doc(F.db,'orders',o.doc),b)}catch(e){setSync('bad','Not saved · check your connection')}}
 document.addEventListener('click',async e=>{
   const f=e.target.closest('[data-f]');if(f){filt=f.dataset.f;render();return}
   if(e.target.closest('#alert')){$('alert').hidden=true;return}
-  const c=e.target.closest('.oc');if(c){const o=find(c);if(o&&o.status==='new'&&!o.seen&&!e.target.closest('[data-act=ok]')){o.seen=true;patch(o,{seen:true})}}
-  const a=e.target.closest('[data-act]');if(!a)return;const o=find(a);if(!o)return;
-  if(a.dataset.act==='ok'){if(o.status==='new'){o.status='ok';setTimeout(()=>patch(o,{status:'ok',seen:true}),50)}return}
-  if(a.dataset.act==='ship'){const sid=a.closest('.oc').querySelector('[data-k=ship]').value.trim();if(!sid){e.preventDefault();return}setTimeout(()=>patch(o,{ship:sid,shipped:true}),50);return}
-  if(a.dataset.act==='del'){if(!a.dataset.sure){a.dataset.sure=1;a.textContent='Tap again to delete '+o.id;setTimeout(()=>{if(a.isConnected){delete a.dataset.sure;a.textContent='Delete order'}},3500);return}
-    try{await call('/api/admin/order/'+o.id,'DELETE');OR=OR.filter(x=>x!==o);render()}catch(err){}}
+  const c=e.target.closest('.oc');if(!c)return;const o=find(c);if(!o)return;
+  const a=e.target.closest('[data-act]');
+  if(o.status==='new'&&!o.seen&&!(a&&a.dataset.act==='ok'))patch(o,{seen:true});
+  if(!a)return;
+  if(a.dataset.act==='ok'){if(o.status==='new')setTimeout(()=>patch(o,{status:'ok',seen:true,okAt:F.m.serverTimestamp()}),50);return}
+  if(a.dataset.act==='ship'){const sid=c.querySelector('[data-k=ship]').value.trim();if(!sid){e.preventDefault();return}setTimeout(()=>patch(o,{ship:sid,status:'shipped',shipAt:F.m.serverTimestamp()}),50);return}
+  if(a.dataset.act==='del'){if(!a.dataset.sure){a.dataset.sure=1;a.textContent='Tap again to delete '+o.orderId;setTimeout(()=>{if(a.isConnected){delete a.dataset.sure;a.textContent='Delete order'}},3500);return}
+    try{await F.m.deleteDoc(F.m.doc(F.db,'orders',o.doc));await F.m.deleteDoc(F.m.doc(F.db,'codes',o.doc))}catch(err){setSync('bad','Not deleted · try again')}}
 });
 document.addEventListener('focusin',e=>{if(e.target.dataset?.k)editing=true});
-document.addEventListener('focusout',e=>{if(e.target.dataset?.k)setTimeout(()=>{editing=!!document.activeElement?.dataset?.k},0)});
+document.addEventListener('focusout',e=>{if(e.target.dataset?.k)setTimeout(()=>{editing=!!document.activeElement?.dataset?.k;if(!editing)render()},0)});
 document.addEventListener('input',e=>{const k=e.target.dataset.k;if(k!=='ship')return;const o=find(e.target);if(!o)return;
   const b=e.target.closest('.oc').querySelector('[data-act=ship]');const v=e.target.value.trim(),okp=digits(o.phone).length>=8;b.href=v&&okp?wa(o.phone,shipMsg(o,v)):'#';b.setAttribute('aria-disabled',!(v&&okp))});
 document.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const o=find(e.target);if(!o)return;const v=e.target.value.trim();
-  if(k==='utr'&&v.toUpperCase()!==o.utr)patch(o,{utr:v});if(k==='ship'&&v!==o.ship)patch(o,{ship:v})});
+  if(k==='utr'&&v.toUpperCase()!==(o.utr||'')){const b={utr:v.toUpperCase().slice(0,30)};if(b.utr&&(o.status==='new'||o.status==='ok')){b.status='paid';b.paidAt=F.m.serverTimestamp()}patch(o,b)}
+  if(k==='ship'&&v!==(o.ship||''))patch(o,{ship:v.slice(0,60)})});
 $('q').addEventListener('input',e=>{q=e.target.value.trim();render()});
-if(pw)start();
+init().catch(()=>gateMsg('Could not load. Check your internet and reload.'));
 }
 
 </script>

@@ -1,1 +1,0 @@
-{ "name": "bidayah", "private": true, "scripts": { "start": "bun run server.ts" }, "engines": { "bun": ">=1.1" } }

@@ -1,0 +1,53 @@
+rules_version = '2';
+// BIDAYAH order rules. The owner Gmail is set in isOwner() below.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email == "OWNER_GMAIL"
+        && request.auth.token.email_verified == true;
+    }
+    function str(v, max) { return v is string && v.size() <= max; }
+
+    match /orders/{key} {
+      // A customer can open only their own order, by its long secret key. Nobody but the owner can list orders.
+      allow get: if true;
+      allow list, delete: if isOwner();
+
+      // Customers can create a new order, and nothing else.
+      allow create: if key.size() >= 20 && key.size() <= 40
+        && request.resource.data.keys().hasOnly(['orderId','at','status','items','sub','del','tot','name','phone','addr','city','pin','utr','ship'])
+        && request.resource.data.orderId is string && request.resource.data.orderId.matches('BDY-[A-Z0-9]{6}')
+        && request.resource.data.at == request.time
+        && request.resource.data.status == 'new'
+        && request.resource.data.utr == '' && request.resource.data.ship == ''
+        && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 30
+        && request.resource.data.sub is number && request.resource.data.del is number && request.resource.data.tot is number
+        && request.resource.data.tot > 0 && request.resource.data.tot <= 500000
+        && str(request.resource.data.name, 80) && request.resource.data.name.size() > 0
+        && str(request.resource.data.phone, 24) && str(request.resource.data.addr, 300)
+        && str(request.resource.data.city, 60) && str(request.resource.data.pin, 10);
+
+      // The owner can change anything. A customer can only mark their order paid,
+      // once the owner has confirmed it, with the right 4-digit code.
+      allow update: if isOwner() || (
+        resource.data.status == 'ok'
+        && request.resource.data.status == 'paid'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','utr','paidAt','codeTry'])
+        && request.resource.data.utr is string && request.resource.data.utr.matches('[A-Z0-9]{6,22}')
+        && request.resource.data.paidAt == request.time
+        && exists(/databases/$(database)/documents/codes/$(key))
+        && request.resource.data.codeTry == get(/databases/$(database)/documents/codes/$(key)).data.code
+      );
+    }
+
+    // Payment codes: only the owner can see or make them. They are never changed once made.
+    match /codes/{key} {
+      allow read, create, delete: if isOwner();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

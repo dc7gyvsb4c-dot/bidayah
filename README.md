@@ -1,9 +1,20 @@
 # BIDAYAH store
 
-The BIDAYAH website (home, 3D store, fitting room, cart) and its order server.
+Static site on GitHub Pages (folder `docs/`) with orders stored in Firebase Firestore (free Spark plan).
 
-- `server.ts`: a Bun server that serves `public/` and stores orders in SQLite (`$DATA_DIR/bidayah.db`).
-- `public/owner.html` (open `/owner`): the owner's live order book, signed in with `OWNER_PASSWORD`.
-- Environment variables: `OWNER_PASSWORD`, `WA_NUMBER` (store WhatsApp number with country code, digits only) and `DATA_DIR` (a persistent volume, `/data`).
+- `docs/index.html` – home page
+- `docs/store.html` – 3D store, cart, order + payment (UTR + code) screen
+- `docs/owner.html` – owner order list (Google sign-in, owner Gmail only)
+- `docs/config.js` – WhatsApp number, owner Gmail, Firebase web config
+- `firestore.rules` – security rules (paste into Firebase console → Firestore → Rules)
 
-Run locally: `OWNER_PASSWORD=secret bun run server.ts`
+## Security
+- Customers can only create a new order and read their own order by its secret 24-character key.
+- Only the owner Gmail (verified) can list, change or delete orders and see payment codes.
+- A customer can mark an order paid only after the owner confirms it, and only with the right 4-digit code.
+- The Firebase web config in `config.js` is public by design; the rules are what protect the data.
+
+## Setup
+1. Repo Settings → Pages → Deploy from branch `main`, folder `/docs`.
+2. Firebase console: create project → Firestore (production mode) → Authentication → Google → add `<user>.github.io` to Authorized domains → register a Web app.
+3. Put the web config, owner Gmail and WhatsApp number in `docs/config.js`; put the owner Gmail in `firestore.rules` and publish the rules.

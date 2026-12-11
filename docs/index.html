@@ -226,6 +226,7 @@ input:focus{outline:2px solid #3c8f72;outline-offset:0;border-color:transparent}
 </aside>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 <script>
 {
@@ -246,7 +247,7 @@ document.querySelectorAll('[data-toast]').forEach(b=>b.addEventListener('click',
 let lastFocus=null;
 function openD(id){lastFocus=document.activeElement;const d=$(id);d.classList.add('on');d.setAttribute('aria-hidden','false');document.body.classList.add('open');setTimeout(()=>{const f=d.querySelector('input,button');f&&f.focus()},400);if(window.lenisI)lenisI.stop()}
 function closeD(){document.querySelectorAll('.drawer.on').forEach(d=>{d.classList.remove('on');d.setAttribute('aria-hidden','true')});document.body.classList.remove('open');if(window.lenisI)lenisI.start();lastFocus&&lastFocus.focus()}
-let WA_NUMBER='';fetch('/api/config').then(r=>r.json()).then(c=>{if(c.wa)WA_NUMBER=c.wa}).catch(()=>{});
+const WA_NUMBER=String((window.BDY||{}).wa||'').replace(/\D/g,'');
 $('burger').addEventListener('click',()=>{['pAbout','pHelp'].forEach(i=>$(i).hidden=true);openD('menu')});
 $('scrim').addEventListener('click',closeD);
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeD));

@@ -433,6 +433,7 @@ details p{margin:8px 0 0;color:#3c3e44;font-size:14px;line-height:1.6}
 <div class="toast" id="toast" role="status"></div>
 <div class="fail" id="fail"><div><div class="logo" style="margin-bottom:12px">BIDAYAH</div><p>This 3D store needs WebGL. Please open it in an up-to-date browser.</p></div></div>
 
+<script src="config.js"></script>
 <script src="three.min.js"></script>
 <script>
 (function(){
@@ -820,7 +821,7 @@ $('tAdd').addEventListener('click',()=>{if(!tSel)return;const sz=$('tSize').quer
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.body.classList.contains('trial-open'))closeTrial();else if(document.body.classList.contains('stock-open'))closeStock()}});
 
 /* ---------- cart → WhatsApp → order ---------- */
-const WA_NUMBER='';            // fallback only: the live number comes from the server (WA_NUMBER variable)
+const WA_NUMBER='';            // fallback only: the live number is set in config.js
 const num=p=>+p.price.replace(/[^0-9]/g,'');const inr=n=>'₹'+(+n).toLocaleString('en-IN');
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -847,41 +848,54 @@ const waLink=(n,t)=>`https://wa.me/${digits(n)}?text=${encodeURIComponent(t)}`;
 const openWa=(n,t)=>{const a=document.createElement('a');a.href=waLink(n,t);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};
 const dstr=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 function orderText(o){return `Hi BIDAYAH! I'd like to order 🛍️\n\nOrder ID: ${o.id}\nDate: ${dstr(o.at)}\n\n`+o.items.map(i=>`• ${i.name} · Size ${i.s} × ${i.q} = ${inr(i.price*i.q)}`).join('\n')+`\n\nSubtotal: ${inr(o.sub)}\nDelivery: ${o.del?inr(o.del):'Free'}\nTotal: ${inr(o.tot)}\n\nName: ${o.name}\nWhatsApp: ${o.phone}\nAddress: ${o.addr}, ${o.city} - ${o.pin}\n\nPlease send the payment details.`}
-let order=load('bdy_order',null);if(order&&!order.key){order=null;try{localStorage.removeItem('bdy_order')}catch(e){}}
-let WA=WA_NUMBER;fetch('/api/config').then(r=>r.json()).then(c=>{if(c.wa)WA=c.wa}).catch(()=>{});
-const api=async(u,b)=>{const r=await fetch(u,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{cache:'no-store'});let d={};try{d=await r.json()}catch(e){}if(!r.ok)throw new Error(d.error||'Could not reach BIDAYAH. Check your internet and try again.');return d};
+let order=load('bdy_order',null);if(order&&!order.doc){order=null;try{localStorage.removeItem('bdy_order')}catch(e){}}
+const CFG=window.BDY||{};let WA=digits(CFG.wa||WA_NUMBER);
+let FB=null;
+async function fb(){if(FB)return FB;if(!CFG.firebase||!CFG.firebase.apiKey)throw new Error('Ordering opens very soon. Please try again later.');
+  const m=await import('./fb.js');const app=m.initializeApp(CFG.firebase);FB={m,db:m.getFirestore(app)};if(CFG.emulator)m.connectFirestoreEmulator(FB.db,'127.0.0.1',8085);return FB}
+const rid=n=>{const a='abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';crypto.getRandomValues(new Uint32Array(n)).forEach(v=>s+=a[v%a.length]);return s};
+const newId=()=>'BDY-'+rid(6).toUpperCase().replace(/[^A-Z0-9]/g,'X');
+const nice=e=>{const c=e&&e.code||'';return c.includes('permission')?'Your order could not be saved. Please refresh the page and try again.':c.includes('unavailable')||c.includes('network')?'No internet connection. Check it and try again.':e&&e.message||'Something went wrong. Please try again.'};
 $('cForm').addEventListener('submit',async e=>{e.preventDefault();const v=k=>$(k).value.trim();
   if(!cart.length){$('cNote').textContent='Your bag is empty.';return}
   if(!v('fN')||digits(v('fP')).length<8||!v('fA')||!v('fC')||!/^[0-9A-Za-z -]{3,10}$/.test(v('fZ'))){$('cNote').textContent='Please fill in your name, WhatsApp number, address, city and PIN code.';return}
   if(!WA){$('cNote').textContent='Ordering opens very soon. The store WhatsApp number is being added.';return}
   const btn=document.querySelector('.lets');if(btn.disabled)return;btn.disabled=true;btn.style.opacity=.7;$('cNote').textContent='Sending your order…';
   store('bdy_me',Object.assign(load('bdy_me',{}),{fN:v('fN'),fP:v('fP'),fA:v('fA'),fC:v('fC'),fZ:v('fZ')}));
-  try{const o=await api('/api/order',{items:cart.map(i=>({k:i.k,s:i.s,q:i.q})),name:v('fN'),phone:v('fP'),addr:v('fA'),city:v('fC'),pin:v('fZ')});
-    order={...o,phone:v('fP'),addr:v('fA'),city:v('fC'),pin:v('fZ')};store('bdy_order',order);
+  try{const {m,db}=await fb();const t=totals(),key=rid(24),id=newId();
+    const items=cart.map(i=>{const p=P.find(p=>p.k===i.k);return{k:i.k,name:p.name,s:i.s,q:i.q,price:num(p)}});
+    const data={orderId:id,at:m.serverTimestamp(),status:'new',items,sub:t.sub,del:t.del,tot:t.tot,name:v('fN').slice(0,80),phone:v('fP').slice(0,24),addr:v('fA').slice(0,300),city:v('fC').slice(0,60),pin:v('fZ').slice(0,10),utr:'',ship:''};
+    await m.setDoc(m.doc(db,'orders',key),data);
+    order={doc:key,id,at:Date.now(),status:'new',items,...t,name:data.name,phone:data.phone,addr:data.addr,city:data.city,pin:data.pin,utr:'',ship:''};store('bdy_order',order);
     $('cNote').textContent='';cart=[];saveCart();closeCart();showOrder();openWa(WA,orderText(order))}
-  catch(err){$('cNote').textContent=err.message}
+  catch(err){$('cNote').textContent=nice(err)}
   finally{btn.disabled=false;btn.style.opacity=''}});
-let poll=null;
+let unsub=null;
 function setSteps(st){const s=document.querySelectorAll('#oSteps>div');const lvl={new:1,ok:2}[st]??3;s.forEach((d,i)=>{d.className=i<lvl?'ok':i===lvl?'now':'';d.querySelector('i').textContent=i<lvl?'✓':i+1});
   $('oMsg').textContent=st==='ok'?'Payment confirmed ✓ Enter your UTR and the 4-digit code we sent you on WhatsApp.':'Pay using the details we send you on WhatsApp and share the screenshot there. Once we confirm, we send you a 4-digit code.';
   $('oMsg').classList.toggle('good',st==='ok')}
-async function refresh(){if(!order||!order.key)return;try{const o=await api(`/api/order/${order.id}?key=${order.key}`);const was=order.status;Object.assign(order,o);store('bdy_order',order);if(was!==o.status||document.body.classList.contains('order-open'))showOrder(true)}catch(e){}}
+async function listen(){if(!order||unsub||order.status==='shipped')return;try{const {m,db}=await fb();
+  unsub=m.onSnapshot(m.doc(db,'orders',order.doc),s=>{if(!s.exists())return;const d=s.data();if(d.status===order.status&&d.utr===order.utr&&d.ship===order.ship)return;
+    order.status=d.status;order.utr=d.utr||'';order.ship=d.ship||'';store('bdy_order',order);if(document.body.classList.contains('order-open'))showOrder(true)},()=>{unsub=null})}catch(e){}}
 function showOrder(quiet){if(!order)return;overlay=true;document.body.classList.add('order-open');
   const done=order.status==='paid'||order.status==='shipped';$('oProc').hidden=done;$('oDone').hidden=!done;$('oId').textContent='Order ID · '+order.id;$('oId2').textContent='Order ID · '+order.id;
   if(!done)setSteps(order.status);
   if(done){$('oSum').innerHTML=order.items.map(i=>`<div><i style="background:#f1eeec;color:#555">${i.q}</i>${esc(i.name)} · ${esc(i.s)}</div>`).join('')+`<div style="justify-content:space-between;font-weight:700"><span>Total</span><span>${inr(order.tot)}</span></div><div style="justify-content:space-between;color:#666"><span>Payment UTR</span><span class="mono">${esc(order.utr)}</span></div>`;
     $('oShip').hidden=!(order.status==='shipped'&&order.ship);$('oShipId').textContent=order.ship||'';$('oTrkNote').hidden=order.status==='shipped'}
-  clearInterval(poll);if(order.status!=='shipped')poll=setInterval(()=>{if(!document.hidden&&document.body.classList.contains('order-open'))refresh()},6000);if(!quiet)refresh()}
+  listen()}
 $('oWa').addEventListener('click',()=>{if(order&&WA)openWa(WA,orderText(order))});
 $('oGo').addEventListener('click',async()=>{if(!order)return;const utr=$('oUtr').value.replace(/\s/g,'').toUpperCase(),c=$('oCode').value.replace(/\s/g,'');
   if(!/^[A-Z0-9]{6,22}$/.test(utr)){$('oNote').textContent='Enter the UTR / transaction number from your payment app (6 to 22 letters or numbers).';$('oUtr').focus();return}
   if(!/^\d{4}$/.test(c)){$('oNote').textContent='Enter the 4-digit code BIDAYAH sent you on WhatsApp.';$('oCode').focus();return}
+  if(order.status==='new'){$('oNote').textContent='We haven’t confirmed your payment yet. Please wait for our WhatsApp message with your code.';return}
   $('oGo').disabled=true;$('oNote').textContent='Checking…';
-  try{const o=await api(`/api/order/${order.id}/utr`,{key:order.key,utr,code:c});Object.assign(order,o);store('bdy_order',order);$('oNote').textContent='';showOrder(true);
+  try{const {m,db}=await fb();await m.updateDoc(m.doc(db,'orders',order.doc),{status:'paid',utr,paidAt:m.serverTimestamp(),codeTry:c});
+    order.status='paid';order.utr=utr;store('bdy_order',order);$('oNote').textContent='';showOrder(true);
     if(WA)openWa(WA,`Payment done ✅\n\nOrder ID: ${order.id}\nUTR: ${utr}\nName: ${order.name}\nTotal: ${inr(order.tot)}`)}
-  catch(err){$('oNote').textContent=err.message}finally{$('oGo').disabled=false}});
+  catch(err){$('oNote').textContent=(err&&err.code||'').includes('permission')?'That code does not match. Use the 4-digit code BIDAYAH sent you on WhatsApp.':nice(err)}
+  finally{$('oGo').disabled=false}});
 $('oBack').addEventListener('click',()=>{document.body.classList.remove('order-open');overlay=anyOpen()});
-$('oDoneB').addEventListener('click',()=>{document.body.classList.remove('order-open');overlay=anyOpen();if(order&&order.status==='shipped'){try{localStorage.removeItem('bdy_order')}catch(e){}order=null}});
+$('oDoneB').addEventListener('click',()=>{document.body.classList.remove('order-open');overlay=anyOpen();if(order&&order.status==='shipped'){try{localStorage.removeItem('bdy_order')}catch(e){}if(unsub)unsub();unsub=null;order=null}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&order&&order.status!=='shipped'&&!document.body.classList.contains('order-open'))showOrder()});
 
 saveFav();
