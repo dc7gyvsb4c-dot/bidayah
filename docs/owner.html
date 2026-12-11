@@ -117,15 +117,16 @@ const ST={new:['New','#d23a7a',0],ok:['Code sent','#c77d12',1],paid:['Paid','#1a
 let OR=[],CODES={},codesReady=false,filt='all',q='',known=null,editing=false,F=null,user=null,unsubs=[];
 const ms=t=>t&&t.toMillis?t.toMillis():(+t||Date.now());
 
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function setSync(c,t){$('sync').className='sync '+c;$('sync').lastElementChild.textContent=t}
 function gateMsg(t){$('gN').textContent=t||''}
 async function init(){
   if(!CFG.firebase||!CFG.firebase.apiKey){gateMsg('Firebase is not set up yet.');$('gB').disabled=true;return}
   const m=await import('./fb.js');const app=m.initializeApp(CFG.firebase);F={m,db:m.getFirestore(app),auth:m.getAuth(app)};if(CFG.emulator){m.connectFirestoreEmulator(F.db,'127.0.0.1',8085);m.connectAuthEmulator(F.auth,'http://127.0.0.1:9099',{disableWarnings:true})}
   m.getRedirectResult(F.auth).catch(()=>{});
-  m.onAuthStateChanged(F.auth,u=>{user=u;unsubs.forEach(f=>f());unsubs=[];OR=[];CODES={};codesReady=false;known=null;
+  m.onAuthStateChanged(F.auth,async u=>{user=u;unsubs.forEach(f=>f());unsubs=[];OR=[];CODES={};codesReady=false;known=null;
     if(!u){$('gate').hidden=false;$('tools').hidden=true;$('out').hidden=true;$('list').innerHTML='';$('stats').innerHTML='';setSync('','Signed out');return}
-    if(CFG.owner&&u.email.toLowerCase()!==CFG.owner.toLowerCase()){gateMsg(`${u.email} is not the BIDAYAH owner account.`);m.signOut(F.auth);return}
+    if(CFG.ownerHash&&(await sha(u.email.trim().toLowerCase()))!==CFG.ownerHash){gateMsg(`${u.email} is not the BIDAYAH owner account.`);m.signOut(F.auth);return}
     gateMsg('');$('gate').hidden=true;$('tools').hidden=false;$('out').hidden=false;$('who').textContent=u.email;setSync('','Loading…');
     subscribe(u,0)});
 }

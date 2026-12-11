@@ -17,4 +17,4 @@ Static site on GitHub Pages (folder `docs/`) with orders stored in Firebase Fire
 ## Setup
 1. Repo Settings → Pages → Deploy from branch `main`, folder `/docs`.
 2. Firebase console: create project → Firestore (production mode) → Authentication → Google → add `<user>.github.io` to Authorized domains → register a Web app.
-3. Put the web config, owner Gmail and WhatsApp number in `docs/config.js`; put the owner Gmail in `firestore.rules` and publish the rules.
+3. Put the web config, the SHA-256 of the owner Gmail and the WhatsApp number in `docs/config.js`. Paste `firestore.rules` into the Firebase console with OWNER_GMAIL replaced by the owner Gmail, and publish. The Gmail is kept out of this public repo.

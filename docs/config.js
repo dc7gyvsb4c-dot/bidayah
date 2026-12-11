@@ -1,6 +1,6 @@
-// BIDAYAH settings. Fill these in once; everything else reads from here.
+// BIDAYAH settings. Change these any time and push again.
 window.BDY = {
-  wa: "",            // store WhatsApp number with country code, digits only, e.g. "9198XXXXXXXX"
-  owner: "",         // the Gmail address that may open the owner orders page
-  firebase: null     // paste the firebaseConfig object from Firebase here
+  wa: "917306630358",   // store WhatsApp number with country code, digits only
+  ownerHash: "d87c113434def986d753f7d806392046d6803a467699483ee2f4006086b56d77",   // SHA-256 of the owner Gmail (the Gmail itself is not published)
+  firebase: null        // paste the firebaseConfig object from Firebase here
 };
