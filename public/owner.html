@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BIDAYAH Orders</title>
+<meta name="claude:search" content="The private order book for the BIDAYAH clothing store. Orders from the website arrive here live; sees orders grouped by day with status, payment UTR and totals, sends the customer a payment code and a shipping ID through WhatsApp. A clean white order dashboard with a pink and orange accent.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, tidy shop counter book
+   IDEA: an order ledger, one card per parcel
+   PICTURE: the live list itself, today on top
+   COLOUR and TYPE: white and ink, BIDAYAH pink-to-orange for the one action; Archivo + JetBrains Mono for IDs
+   LAYOUT: one column up to 760px, sticky header with counts, paste box, chips, day groups */
+:root{color-scheme:light dark;--bg:light-dark(#f6f3f4,#141214);--card:light-dark(#fff,#1f1c1f);--ink:light-dark(#151517,#f3eff1);--dim:light-dark(#6d6a6e,#a7a1a6);--line:light-dark(#e7e1e4,#332e33);--pink:#d23a7a;--orange:#ff8a3d;--green:#1a9e5c;--blue:#1a7fc0;--amber:#c77d12}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.mono{font-family:"JetBrains Mono",monospace}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 80px}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);padding:16px 0 12px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.brand{font-weight:700;letter-spacing:.3em;font-size:13px}
+h1{margin:2px 0 0;font:700 clamp(30px,6vw,42px)/1.05 Archivo}
+.sync{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--amber)}.sync.ok i{background:var(--green)}.sync.bad i{background:#c33}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.stats button{background:var(--card);border-radius:14px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;font-size:13px;color:var(--dim);border:1px solid transparent;min-height:72px}
+.stats button[aria-pressed=true]{border-color:var(--ink)}
+.stats b{font:700 26px/1.1 Archivo;color:var(--ink)}
+.add{background:var(--card);border-radius:18px;padding:16px;margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.add h2{margin:0;font:600 18px Archivo}.add p{margin:0;font-size:14px;color:var(--dim)}
+textarea,input{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;width:100%}
+textarea{resize:vertical;min-height:96px}
+.btn{height:46px;padding:0 20px;border-radius:23px;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap}
+.btn.go{background:linear-gradient(90deg,var(--pink),var(--orange));color:#fff}
+.btn.wa{background:#1fa855;color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.note{min-height:20px;margin:0;font-size:14px;color:var(--green)}.note.err{color:#c33}
+.tools{display:flex;gap:8px;margin-top:16px;align-items:center;flex-wrap:wrap}
+.tools input{flex:1 1 200px;height:44px;padding:0 14px;border-radius:22px;background:var(--card)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips button{flex:none;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.chips [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.day{margin:22px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.day h3{margin:0;font:600 17px Archivo}.day span{color:var(--dim);font-size:14px;white-space:nowrap}
+.oc{background:var(--card);border-radius:18px;padding:16px;margin-bottom:10px;display:flex;flex-direction:column;gap:12px;box-shadow:0 4px 18px rgba(80,30,60,.05)}
+.oh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.oh .id{font-size:14px;letter-spacing:.04em}
+.st{color:#fff;font:600 12px Archivo;padding:4px 10px;border-radius:10px;white-space:nowrap}
+.oh time{margin-left:auto;color:var(--dim);font-size:14px;white-space:nowrap}
+.who{font-size:15px;line-height:1.5}.who a{color:#1a8f50;white-space:nowrap}.who span{color:var(--dim)}
+.items{margin:0;padding:0;list-style:none;font-size:15px;display:flex;flex-direction:column;gap:4px}
+.items li{display:flex;justify-content:space-between;gap:10px}.items li b{font-weight:500;white-space:nowrap}
+.tot{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;font-weight:700}
+.track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.track div{height:4px;border-radius:2px;background:var(--line)}.track .on{background:var(--green)}
+.tl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;font-size:12px;color:var(--dim);margin-top:-8px}
+.row{display:flex;gap:8px;align-items:flex-end}
+.row label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)}
+.row input{height:46px}
+.code{font-size:13px;color:var(--amber);white-space:nowrap;padding-bottom:13px}
+.del{align-self:flex-start;font-size:13px;color:#c33;text-decoration:underline;min-height:32px}
+.empty{text-align:center;color:var(--dim);padding:50px 16px;background:var(--card);border-radius:18px;margin-top:16px;line-height:1.6}
+.alert{margin-top:12px;background:linear-gradient(90deg,var(--pink),var(--orange));color:#fff;border-radius:14px;padding:12px 16px;font-weight:600;cursor:pointer}
+.oc.fresh{outline:2px solid var(--pink)}
+.newb{background:var(--pink);color:#fff;font:600 11px Archivo;padding:3px 8px;border-radius:8px}
+[hidden]{display:none!important}
+.help{margin-top:24px;color:var(--dim);font-size:14px}.help summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.help ol{padding-left:20px;line-height:1.7}
+@media(max-width:520px){.stats b{font-size:22px}.stats button{padding:8px 10px;font-size:12px}.btn{padding:0 16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="top"><div><div class="brand">BIDAYAH</div><h1>Orders</h1></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div class="sync" id="sync"><i></i><span>Signed out</span></div><button id="out" class="mono" style="font-size:12px;color:var(--dim);min-height:32px" hidden>Sign out</button></div></div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<section class="add" id="gate" aria-labelledby="gH">
+  <h2 id="gH">Owner sign in</h2>
+  <p>Enter your BIDAYAH owner password. This phone remembers it until you sign out.</p>
+  <form id="gF" style="display:flex;gap:8px;flex-wrap:wrap"><input id="pw" type="password" autocomplete="current-password" placeholder="Owner password" aria-label="Owner password" style="flex:1 1 200px"><button class="btn go" type="submit">Open orders</button></form>
+  <p class="note err" id="gN" role="status"></p>
+</section>
+<div class="alert" id="alert" hidden role="status"></div>
+
+<div class="tools" id="tools" hidden><input id="q" type="search" placeholder="Search name, phone or order ID" aria-label="Search orders"><div class="chips" id="chips"></div></div>
+<div id="list"></div>
+
+<details class="help"><summary>How it works</summary><ol>
+<li>A customer taps “Let's goooo” on the store. The order is saved here straight away as <b>New</b> (with a sound while this page is open), and it also reaches your WhatsApp with its order ID.</li>
+<li>Send your payment details on WhatsApp. When the screenshot arrives and the money is in, tap <b>Payment OK · send code</b>. WhatsApp opens with the customer's 4-digit code ready; tap Send.</li>
+<li>The customer enters their UTR and the code on the store and sees “Order placed”. The UTR appears here by itself and the order moves to <b>Paid</b>.</li>
+<li>When you ship, type the courier's tracking number in <b>Shipping ID</b> and tap <b>Send</b>. WhatsApp opens with “This is your shipping ID”; tap Send. The order moves to <b>Shipped</b>.</li>
+</ol><p>Orders are kept on the BIDAYAH server, so they are there on any phone or laptop where you sign in. Keep this page open (or check it often) and new orders appear within a few seconds.</p></details>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=n=>'₹'+(+n||0).toLocaleString('en-IN');
+const digits=n=>String(n||'').replace(/[^0-9]/g,'');
+const wa=(n,t)=>`https://wa.me/${digits(n)}?text=${encodeURIComponent(t)}`;
+const ST={new:['New','#d23a7a',0],ok:['Code sent','#c77d12',1],paid:['Paid','#1a7fc0',2],shipped:['Shipped','#1a9e5c',3]};
+let OR=[],filt='all',q='',pw='',timer=null,known=null,editing=false;
+try{pw=localStorage.getItem('bdy_owner')||''}catch(e){}
+
+function setSync(c,t){$('sync').className='sync '+c;$('sync').lastElementChild.textContent=t}
+async function call(path,method='GET',body){const r=await fetch(path,{method,headers:{authorization:'Bearer '+pw,'content-type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+  let d={};try{d=await r.json()}catch(e){}if(r.status===401){signOut('Wrong password.');throw new Error('auth')}if(!r.ok)throw new Error(d.error||'Server error');return d}
+function signOut(msg){pw='';try{localStorage.removeItem('bdy_owner')}catch(e){}clearInterval(timer);OR=[];known=null;$('gate').hidden=false;$('tools').hidden=true;$('out').hidden=true;$('list').innerHTML='';$('stats').innerHTML='';$('alert').hidden=true;$('gN').textContent=msg||'';setSync('','Signed out')}
+async function load(){try{const d=await call('/api/admin/orders');const fresh=d.orders.filter(o=>o.status==='new'&&!o.seen);
+    if(known){const added=d.orders.filter(o=>!known.has(o.id));if(added.length){beep();$('alert').textContent=`🔔 ${added.length} new order${added.length>1?'s':''} just came in`;$('alert').hidden=false}}
+    known=new Set(d.orders.map(o=>o.id));OR=d.orders;document.title=(fresh.length?`(${fresh.length}) `:'')+'BIDAYAH Orders';
+    setSync('ok','Live · updated '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}));if(!editing)render()}
+  catch(e){if(e.message!=='auth')setSync('bad','Can’t reach server · retrying')}}
+function start(){$('gate').hidden=true;$('tools').hidden=false;$('out').hidden=false;setSync('','Loading…');load();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load()},8000)}
+$('gF').addEventListener('submit',async e=>{e.preventDefault();pw=$('pw').value;if(!pw){$('gN').textContent='Enter your password.';return}
+  $('gN').textContent='Checking…';try{await call('/api/admin/orders');try{localStorage.setItem('bdy_owner',pw)}catch(x){}$('pw').value='';$('gN').textContent='';start()}catch(err){if(err.message!=='auth')$('gN').textContent=err.message}});
+$('out').addEventListener('click',()=>signOut());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pw)load()});
+let actx=null;document.addEventListener('pointerdown',()=>{if(!actx)try{actx=new AudioContext()}catch(e){}},{once:true});
+function beep(){if(!actx)return;try{[0,.18].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880+t*1200;g.gain.setValueAtTime(.0001,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.25,actx.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+t+.16);o.connect(g).connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.2)})}catch(e){}}
+
+const today=()=>new Date().toDateString();
+function dayName(d){const y=new Date(Date.now()-864e5).toDateString();return d===today()?'Today':d===y?'Yesterday':new Date(d).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
+function render(){
+  const cnt=k=>OR.filter(o=>o.status===k).length;
+  $('stats').innerHTML=[['all','orders today',OR.filter(o=>new Date(o.at).toDateString()===today()).length],['wait','waiting payment',cnt('new')+cnt('ok')],['paid','to ship',cnt('paid')],['shipped','shipped',cnt('shipped')]]
+    .map(([k,l,n])=>`<button data-f="${k}" aria-pressed="${filt===k}"><b>${n}</b>${l}</button>`).join('');
+  $('chips').innerHTML=[['all','All'],['wait','Waiting payment'],['paid','To ship'],['shipped','Shipped']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${k===filt}">${l}</button>`).join('');
+  const s=q.toLowerCase();
+  const list=OR.filter(o=>filt==='all'||(filt==='wait'?o.status==='new'||o.status==='ok':o.status===filt))
+    .filter(o=>!s||[o.id,o.name,o.phone,o.utr,o.ship,o.city].join(' ').toLowerCase().includes(s)).sort((a,b)=>b.at-a.at);
+  if(!list.length){$('list').innerHTML=`<div class="empty">${OR.length?'No orders match.':'No orders yet.<br>When a customer taps “Let’s goooo”, the order shows up here by itself.'}</div>`;return}
+  const days=new Map();list.forEach(o=>{const d=new Date(o.at).toDateString();if(!days.has(d))days.set(d,[]);days.get(d).push(o)});
+  $('list').innerHTML=[...days].map(([d,os])=>`<div class="day"><h3>${dayName(d)}</h3><span>${os.length} order${os.length>1?'s':''} · ${inr(os.reduce((a,o)=>a+(+o.tot||0),0))}</span></div>`+os.map(card).join('')).join('');
+}
+const first=o=>(o.name||'').split(' ')[0];
+const okMsg=o=>`Hi ${first(o)}! ✅ We received your payment for BIDAYAH order ${o.id}.\n\nYour code: ${o.code}\n\nGo back to the BIDAYAH page (the Let's goooo page), enter your payment UTR number and this code to place your order.`;
+const shipMsg=(o,sid)=>`Hi ${first(o)}! 📦 Your BIDAYAH order ${o.id} is shipped.\n\nThis is your shipping ID: ${sid}\n\nThank you for shopping with BIDAYAH 💜`;
+function card(o){const st=ST[o.status]||ST.new,ph=digits(o.phone).length>=8,isNew=o.status==='new'&&!o.seen;
+  return `<article class="oc${isNew?' fresh':''}" data-id="${esc(o.id)}">
+  <div class="oh"><span class="id mono">${esc(o.id)}</span><span class="st" style="background:${st[1]}">${st[0]}</span>${isNew?'<span class="newb">Unread</span>':''}<time>${new Date(o.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</time></div>
+  <div class="track" aria-hidden="true">${[0,1,2,3].map(i=>`<div class="${i<=st[2]?'on':''}"></div>`).join('')}</div>
+  <div class="tl" aria-hidden="true"><span>Ordered</span><span>Code sent</span><span>Paid</span><span>Shipped</span></div>
+  <div class="who"><b>${esc(o.name)||'No name'}</b>${o.phone?` · <a href="https://wa.me/${digits(o.phone)}" target="_blank" rel="noopener">${esc(o.phone)}</a>`:''}<br><span>${esc(o.addr)}${o.city?', '+esc(o.city):''}${o.pin?' - '+esc(o.pin):''}</span></div>
+  <ul class="items">${(o.items||[]).map(i=>`<li><span>${esc(i.name)} · ${esc(i.s)} × ${+i.q||1}</span><b>${inr(i.price*i.q)}</b></li>`).join('')}</ul>
+  <div class="items" style="font-size:14px;color:var(--dim)"><li><span>Delivery</span><b>${o.del?inr(o.del):'Free'}</b></li></div>
+  <div class="tot"><span>Total</span><span>${inr(o.tot)}</span></div>
+  ${ph?`<a class="btn wa" data-act="ok" href="${esc(wa(o.phone,okMsg(o)))}" target="_blank" rel="noopener">${o.status==='new'?'Payment OK · send code':'Send code again'}</a>`:'<p class="note err">No customer number on this order.</p>'}
+  <div class="row"><label>Payment UTR<input data-k="utr" value="${esc(o.utr)}" placeholder="from the customer" autocomplete="off"></label><span class="code mono">Code ${esc(o.code)}</span></div>
+  <div class="row"><label>Shipping ID<input data-k="ship" value="${esc(o.ship)}" placeholder="courier tracking number" autocomplete="off"></label><a class="btn" data-act="ship" target="_blank" rel="noopener" href="${o.ship&&ph?esc(wa(o.phone,shipMsg(o,o.ship))):'#'}" aria-disabled="${!(o.ship&&ph)}">Send</a></div>
+  <button class="del" data-act="del">Delete order</button>
+</article>`}
+
+const find=el=>{const c=el.closest('.oc');return c&&OR.find(o=>o.id===c.dataset.id)};
+async function patch(o,b){try{const n=await call('/api/admin/order/'+o.id,'PATCH',b);Object.assign(o,n);render()}catch(e){if(e.message!=='auth'){setSync('bad','Not saved · '+e.message)}}}
+document.addEventListener('click',async e=>{
+  const f=e.target.closest('[data-f]');if(f){filt=f.dataset.f;render();return}
+  if(e.target.closest('#alert')){$('alert').hidden=true;return}
+  const c=e.target.closest('.oc');if(c){const o=find(c);if(o&&o.status==='new'&&!o.seen&&!e.target.closest('[data-act=ok]')){o.seen=true;patch(o,{seen:true})}}
+  const a=e.target.closest('[data-act]');if(!a)return;const o=find(a);if(!o)return;
+  if(a.dataset.act==='ok'){if(o.status==='new'){o.status='ok';setTimeout(()=>patch(o,{status:'ok',seen:true}),50)}return}
+  if(a.dataset.act==='ship'){const sid=a.closest('.oc').querySelector('[data-k=ship]').value.trim();if(!sid){e.preventDefault();return}setTimeout(()=>patch(o,{ship:sid,shipped:true}),50);return}
+  if(a.dataset.act==='del'){if(!a.dataset.sure){a.dataset.sure=1;a.textContent='Tap again to delete '+o.id;setTimeout(()=>{if(a.isConnected){delete a.dataset.sure;a.textContent='Delete order'}},3500);return}
+    try{await call('/api/admin/order/'+o.id,'DELETE');OR=OR.filter(x=>x!==o);render()}catch(err){}}
+});
+document.addEventListener('focusin',e=>{if(e.target.dataset?.k)editing=true});
+document.addEventListener('focusout',e=>{if(e.target.dataset?.k)setTimeout(()=>{editing=!!document.activeElement?.dataset?.k},0)});
+document.addEventListener('input',e=>{const k=e.target.dataset.k;if(k!=='ship')return;const o=find(e.target);if(!o)return;
+  const b=e.target.closest('.oc').querySelector('[data-act=ship]');const v=e.target.value.trim(),okp=digits(o.phone).length>=8;b.href=v&&okp?wa(o.phone,shipMsg(o,v)):'#';b.setAttribute('aria-disabled',!(v&&okp))});
+document.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const o=find(e.target);if(!o)return;const v=e.target.value.trim();
+  if(k==='utr'&&v.toUpperCase()!==o.utr)patch(o,{utr:v});if(k==='ship'&&v!==o.ship)patch(o,{ship:v})});
+$('q').addEventListener('input',e=>{q=e.target.value.trim();render()});
+if(pw)start();
+}
+
+</script>
+</body>
+</html>
