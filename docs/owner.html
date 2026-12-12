@@ -81,7 +81,7 @@ textarea{resize:vertical;min-height:96px}
 <body>
 <div class="wrap">
 <header>
-  <div class="top"><div><div class="brand">BIDAYAH</div><h1>Orders</h1></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div class="sync" id="sync"><i></i><span>Signed out</span></div><span id="who" class="mono" style="font-size:11px;color:var(--dim)"></span><button id="out" class="mono" style="font-size:12px;color:var(--dim);min-height:32px" hidden>Sign out</button></div></div>
+  <div class="top"><div><div class="brand">BIDAYAH</div><h1>Orders</h1></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div class="sync" id="sync"><i></i><span>Signed out</span></div><span id="who" class="mono" style="font-size:11px;color:var(--dim)"></span><a href="report.html" class="mono" style="font-size:12px;color:var(--pink);min-height:32px;display:flex;align-items:center">Store report →</a><button id="out" class="mono" style="font-size:12px;color:var(--dim);min-height:32px" hidden>Sign out</button></div></div>
   <div class="stats" id="stats"></div>
 </header>
 
@@ -113,7 +113,7 @@ const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const inr=n=>'₹'+(+n||0).toLocaleString('en-IN');
 const digits=n=>String(n||'').replace(/[^0-9]/g,'');
 const wa=(n,t)=>`https://wa.me/${digits(n)}?text=${encodeURIComponent(t)}`;
-const ST={new:['New','#d23a7a',0],ok:['Code sent','#c77d12',1],paid:['Paid','#1a7fc0',2],shipped:['Shipped','#1a9e5c',3]};
+const ST={new:['New','#d23a7a',0],ok:['Code sent','#c77d12',1],paid:['Paid','#1a7fc0',2],shipped:['Shipped','#1a9e5c',3],cancelled:['Cancelled','#8a8590',0]};
 let OR=[],CODES={},codesReady=false,filt='all',q='',known=null,editing=false,F=null,user=null,unsubs=[];
 const ms=t=>t&&t.toMillis?t.toMillis():(+t||Date.now());
 

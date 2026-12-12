@@ -1,5 +1,5 @@
 rules_version = '2';
-// BIDAYAH order rules. The owner Gmail is set in isOwner() below.
+// BIDAYAH rules. The owner Gmail is set in isOwner() below.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner() {
@@ -15,8 +15,9 @@ service cloud.firestore {
       allow list, delete: if isOwner();
 
       // Customers can create a new order, and nothing else.
+      // mv lists the stock that the order takes, as "product_size": quantity.
       allow create: if key.size() >= 20 && key.size() <= 40
-        && request.resource.data.keys().hasOnly(['orderId','at','status','items','sub','del','tot','name','phone','addr','city','pin','utr','ship'])
+        && request.resource.data.keys().hasOnly(['orderId','at','status','items','sub','del','tot','name','phone','addr','city','pin','utr','ship','mv'])
         && request.resource.data.orderId is string && request.resource.data.orderId.matches('BDY-[A-Z0-9]{6}')
         && request.resource.data.at == request.time
         && request.resource.data.status == 'new'
@@ -26,7 +27,8 @@ service cloud.firestore {
         && request.resource.data.tot > 0 && request.resource.data.tot <= 500000
         && str(request.resource.data.name, 80) && request.resource.data.name.size() > 0
         && str(request.resource.data.phone, 24) && str(request.resource.data.addr, 300)
-        && str(request.resource.data.city, 60) && str(request.resource.data.pin, 10);
+        && str(request.resource.data.city, 60) && str(request.resource.data.pin, 10)
+        && (!('mv' in request.resource.data) || (request.resource.data.mv is map && request.resource.data.mv.size() <= 30));
 
       // The owner can change anything. A customer can only mark their order paid,
       // once the owner has confirmed it, with the right 4-digit code.
@@ -45,6 +47,38 @@ service cloud.firestore {
     match /codes/{key} {
       allow read, create, delete: if isOwner();
     }
+
+    // Stock per product and size. Everyone can read it, so the store can show what is left.
+    // A customer can only lower it, by exactly what a brand-new order in the same write takes.
+    function takes(mv, k, s) { return mv.get(k + '_' + s, 0); }
+    function sizeOk(k, s, mv) {
+      return takes(mv, k, s) is int && takes(mv, k, s) >= 0
+        && request.resource.data.stock.get(s, 0) == resource.data.stock.get(s, 0) - takes(mv, k, s)
+        && request.resource.data.stock.get(s, 0) >= 0;
+    }
+    function orderTakes(k, o) {
+      return o != null && o.data.at == request.time
+        && sizeOk(k, 'XS', o.data.get('mv', {})) && sizeOk(k, 'S', o.data.get('mv', {}))
+        && sizeOk(k, 'M', o.data.get('mv', {})) && sizeOk(k, 'L', o.data.get('mv', {}))
+        && sizeOk(k, 'XL', o.data.get('mv', {}));
+    }
+    match /products/{k} {
+      allow get, list: if true;
+      allow create, delete: if isOwner();
+      allow update: if isOwner() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock','lastOrder'])
+        && request.resource.data.lastOrder is string
+        && request.resource.data.lastOrder.size() >= 20 && request.resource.data.lastOrder.size() <= 40
+        && request.resource.data.stock is map
+        && request.resource.data.stock.keys().hasOnly(['XS','S','M','L','XL'])
+        && orderTakes(k, getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrder)))
+      );
+    }
+
+    // Owner-only records for the BIDAYAH STORE REPORT dashboard.
+    match /costs/{k} { allow read, write: if isOwner(); }
+    match /purchases/{id} { allow read, write: if isOwner(); }
+    match /expenses/{id} { allow read, write: if isOwner(); }
 
     match /{document=**} {
       allow read, write: if false;

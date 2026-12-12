@@ -5,8 +5,15 @@ Static site on GitHub Pages (folder `docs/`) with orders stored in Firebase Fire
 - `docs/index.html` – home page
 - `docs/store.html` – 3D store, cart, order + payment (UTR + code) screen
 - `docs/owner.html` – owner order list (Google sign-in, owner Gmail only)
+- `docs/report.html` – BIDAYAH STORE REPORT: sales, profit per order, stock, purchases, expenses, monthly P&L, PDF and Excel export (owner Gmail only)
+- `docs/lib/` – jsPDF, jsPDF-AutoTable and SheetJS, loaded only when a report is downloaded
 - `docs/config.js` – WhatsApp number, owner Gmail, Firebase web config
 - `firestore.rules` – security rules (paste into Firebase console → Firestore → Rules)
+
+## Stock
+- `products/{piece}` holds the pieces left per size. Everyone can read it, so the store marks sold-out sizes.
+- A website order saves the order and lowers the stock in one transaction. The rules let a customer lower stock only by what a brand-new order in the same write takes (`mv`).
+- Pieces with no `products` entry are not tracked and never sell out. Purchases in the report add stock; cancelling an unpaid order in the report puts its pieces back.
 
 ## Security
 - Customers can only create a new order and read their own order by its secret 24-character key.
