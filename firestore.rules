@@ -1,11 +1,13 @@
 rules_version = '2';
-// BIDAYAH rules. The owner Gmail is set in isOwner() below.
+// BIDAYAH rules. Team logins are set in isOwner() below.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // The BIDAYAH team: two password logins made in Firebase Authentication.
+    // Make both users in the console BEFORE publishing these rules.
     function isOwner() {
       return request.auth != null
-        && request.auth.token.email == "OWNER_GMAIL"
-        && request.auth.token.email_verified == true;
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && request.auth.token.email in ['owner@bidayah.store', 'partner@bidayah.store'];
     }
     function str(v, max) { return v is string && v.size() <= max; }
 

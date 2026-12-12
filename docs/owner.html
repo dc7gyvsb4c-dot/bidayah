@@ -86,9 +86,13 @@ textarea{resize:vertical;min-height:96px}
 </header>
 
 <section class="add" id="gate" aria-labelledby="gH">
-  <h2 id="gH">Owner sign in</h2>
-  <p>Sign in with the BIDAYAH owner Google account. Only that account can see orders.</p>
-  <button class="btn go" id="gB" style="align-self:flex-start"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#fff" opacity=".85" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#fff" opacity=".7" d="M6.4 14a6 6 0 0 1 0-3.9V7.5H3.1a10 10 0 0 0 0 9z"/><path fill="#fff" opacity=".55" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.7 9.4 5.9 12 5.9z"/></svg>Sign in with Google</button>
+  <h2 id="gH">Team log in</h2>
+  <p>Log in with your BIDAYAH login ID and password. Only the BIDAYAH team can see orders.</p>
+  <form id="lF" style="display:grid;gap:10px">
+    <label style="display:grid;gap:6px;font-size:13px">Login ID<input id="lId" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label style="display:grid;gap:6px;font-size:13px">Password<input id="lPw" name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn go" id="gB" type="submit" style="justify-self:start">Log in</button>
+  </form>
   <p class="note err" id="gN" role="status"></p>
 </section>
 <div class="alert" id="alert" hidden role="status"></div>
@@ -101,7 +105,7 @@ textarea{resize:vertical;min-height:96px}
 <li>Send your payment details on WhatsApp. When the screenshot arrives and the money is in, tap <b>Payment OK · send code</b>. WhatsApp opens with the customer's 4-digit code ready; tap Send.</li>
 <li>The customer enters their UTR and the code on the store and sees “Order placed”. The UTR appears here by itself and the order moves to <b>Paid</b>.</li>
 <li>When you ship, type the courier's tracking number in <b>Shipping ID</b> and tap <b>Send</b>. WhatsApp opens with “This is your shipping ID”; tap Send. The order moves to <b>Shipped</b>.</li>
-</ol><p>Orders are kept in your free Firebase database, so they are there on any phone or laptop where you sign in with your owner Google account. New orders appear here within a second while the page is open.</p></details>
+</ol><p>Orders are kept in your free Firebase database, so they are there on any phone or laptop where you log in with your BIDAYAH login ID. New orders appear here within a second while the page is open.</p></details>
 </div>
 
 <script src="config.js"></script>
@@ -119,15 +123,23 @@ const ms=t=>t&&t.toMillis?t.toMillis():(+t||Date.now());
 
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function setSync(c,t){$('sync').className='sync '+c;$('sync').lastElementChild.textContent=t}
+const LOGIN_DOMAIN=CFG.loginDomain||'bidayah.store';
+function loginEmail(id){id=String(id||'').trim().toLowerCase();if(!id)return'';return id.includes('@')?id:id+'@'+LOGIN_DOMAIN}
+async function isTeam(u){const list=CFG.teamHashes||[];if(!list.length)return true;return list.includes(await sha(String(u.email||'').trim().toLowerCase()))}
+function loginErr(e){const c=e&&e.code||'';
+  if(/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c))return 'Login ID or password is wrong.';
+  if(/too-many-requests/.test(c))return 'Too many tries. Wait a few minutes and try again.';
+  if(/operation-not-allowed/.test(c))return 'Password login is not switched on in Firebase yet.';
+  if(/network/.test(c))return 'No internet. Check your connection and try again.';
+  return 'Login did not work. Please try again.'}
 function gateMsg(t){$('gN').textContent=t||''}
 async function init(){
   if(!CFG.firebase||!CFG.firebase.apiKey){gateMsg('Firebase is not set up yet.');$('gB').disabled=true;return}
   const m=await import('./fb.js');const app=m.initializeApp(CFG.firebase);F={m,db:m.getFirestore(app),auth:m.getAuth(app)};if(CFG.emulator){m.connectFirestoreEmulator(F.db,'127.0.0.1',8085);m.connectAuthEmulator(F.auth,'http://127.0.0.1:9099',{disableWarnings:true})}
-  m.getRedirectResult(F.auth).catch(()=>{});
   m.onAuthStateChanged(F.auth,async u=>{user=u;unsubs.forEach(f=>f());unsubs=[];OR=[];CODES={};codesReady=false;known=null;
     if(!u){$('gate').hidden=false;$('tools').hidden=true;$('out').hidden=true;$('list').innerHTML='';$('stats').innerHTML='';setSync('','Signed out');return}
-    if(CFG.ownerHash&&(await sha(u.email.trim().toLowerCase()))!==CFG.ownerHash){gateMsg(`${u.email} is not the BIDAYAH owner account.`);m.signOut(F.auth);return}
-    gateMsg('');$('gate').hidden=true;$('tools').hidden=false;$('out').hidden=false;$('who').textContent=u.email;setSync('','Loading…');
+    if(!(await isTeam(u))){gateMsg('This login is not part of the BIDAYAH team.');m.signOut(F.auth);return}
+    gateMsg('');$('gate').hidden=true;$('tools').hidden=false;$('out').hidden=false;$('who').textContent=String(u.email||'').replace('@'+LOGIN_DOMAIN,'');setSync('','Loading…');
     subscribe(u,0)});
 }
 async function subscribe(u,tries){const m=F.m;
@@ -146,8 +158,11 @@ async function subscribe(u,tries){const m=F.m;
 const making=new Set();
 async function ensureCodes(){if(!codesReady)return;for(const o of OR){if(CODES[o.doc]||making.has(o.doc)||o.status==='shipped')continue;making.add(o.doc);
   const c=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);try{await F.m.setDoc(F.m.doc(F.db,'codes',o.doc),{code:c})}catch(e){}}}
-$('gB').addEventListener('click',async()=>{if(!F)return;gateMsg('');const p=new F.m.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
-  try{await F.m.signInWithPopup(F.auth,p)}catch(e){if(/popup/.test(e.code||''))F.m.signInWithRedirect(F.auth,p);else gateMsg('Sign-in did not finish. Try again.')}});
+$('lF').addEventListener('submit',async e=>{e.preventDefault();if(!F)return;
+  const em=loginEmail($('lId').value),pw=$('lPw').value;if(!em||!pw){gateMsg('Type your login ID and password.');return}
+  $('gB').setAttribute('aria-disabled','true');gateMsg('Checking…');
+  try{await F.m.signInWithEmailAndPassword(F.auth,em,pw);$('lPw').value='';gateMsg('')}catch(err){gateMsg(loginErr(err))}
+  $('gB').removeAttribute('aria-disabled')});
 $('out').addEventListener('click',()=>F&&F.m.signOut(F.auth));
 let actx=null;document.addEventListener('pointerdown',()=>{if(!actx)try{actx=new AudioContext()}catch(e){}},{once:true});
 function beep(){if(!actx)return;try{[0,.18].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880+t*1200;g.gain.setValueAtTime(.0001,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.25,actx.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+t+.16);o.connect(g).connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.2)})}catch(e){}}

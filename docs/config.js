@@ -1,7 +1,11 @@
 // BIDAYAH settings. Change these any time and push again.
 window.BDY = {
   wa: "917306630358",   // store WhatsApp number with country code, digits only
-  ownerHash: "d87c113434def986d753f7d806392046d6803a467699483ee2f4006086b56d77",   // SHA-256 of the owner Gmail (the Gmail itself is not published)
+  loginDomain: "bidayah.store",   // a login ID like "owner" signs in as owner@bidayah.store (no mail is ever sent there)
+  teamHashes: [                    // SHA-256 of each team login, so only these two can open the Orders and Report pages
+    "e53a9f0fb3b797f2b22d5e5866b0339044ed1c375a97a0f52671acbf6ac05c3c",   // owner
+    "c9ea52b671b3092e30ce2645c385f9bd0e89d5f0e6132aa2df4e8e441e698661"    // partner
+  ],
   firebase: {            // Firebase web config (public by design; the Firestore rules protect the data)
     apiKey: "AIzaSyAJ0V1s5KxbjJ1dZm5rGnws_RA4s5ypZhk",
     authDomain: "bidayah-328f9.firebaseapp.com",

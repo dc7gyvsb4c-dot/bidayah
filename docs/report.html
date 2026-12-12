@@ -43,6 +43,13 @@ button{cursor:pointer;border:0;background:none}
 .btn.sm{height:38px;padding:0 14px;font-size:13px;border-radius:19px}
 .btn[disabled]{opacity:.5;pointer-events:none}
 .lg .btn{width:100%}
+.lf{display:grid;gap:12px;text-align:left}
+.lf label{display:grid;gap:6px;font-size:12px;letter-spacing:.08em;color:var(--dim)}
+.lf .btn{margin-top:6px}
+#gN{margin:14px 0 0;font-size:13px;color:var(--dim);min-height:1.2em}
+.pwb{margin-left:auto;font-size:11px;color:var(--dim);text-decoration:underline;min-height:32px;padding:0 4px}
+#pw{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.55)}
+#pw[hidden]{display:none}
 .lg p{color:var(--dim);font-size:13px;margin:16px 0 0}
 .err{color:var(--rose)!important}
 
@@ -152,8 +159,12 @@ select.in option{background:#1b1724;color:#fff}
   <div class="lg glass-card rise">
     <p class="word">BIDAYAH</p>
     <p class="sub">STORE REPORT</p>
-    <button class="btn go" id="gB"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#fff" opacity=".85" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#fff" opacity=".7" d="M6.4 14a6 6 0 0 1 0-3.9V7.5H3.1a10 10 0 0 0 0 9z"/><path fill="#fff" opacity=".55" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.7 9.4 5.9 12 5.9z"/></svg>Sign in with Google</button>
-    <p id="gN" role="status">Only the BIDAYAH owner Google account can open this report.</p>
+    <form class="lf" id="lF" autocomplete="on">
+      <label>LOGIN ID<input class="in" id="lId" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label>PASSWORD<input class="in" id="lPw" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn go" id="gB" type="submit">Log in</button>
+    </form>
+    <p id="gN" role="status">Only the BIDAYAH team can open this report.</p>
   </div>
 </section>
 
@@ -169,13 +180,25 @@ select.in option{background:#1b1724;color:#fff}
       </div>
       <button class="me glass-card" id="out" aria-label="Sign out" title="Sign out"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button>
     </div>
-    <div class="sync" id="sync"><i></i><span>Connecting…</span></div>
+    <div class="sync" id="sync"><i></i><span>Connecting…</span><button class="pwb" id="pwO" type="button">Change password</button></div>
   </header>
   <main id="view"></main>
 </div>
 <nav class="tabs glass-card" id="tabs" aria-label="Sections"></nav>
 </div>
 <div class="toast glass-card" id="toast" role="status"></div>
+
+<div id="pw" hidden role="dialog" aria-modal="true" aria-labelledby="pwH">
+  <form class="lg glass-card lf" id="pwF">
+    <h2 id="pwH" style="margin:0 0 4px;font-size:18px">Change password</h2>
+    <label>CURRENT PASSWORD<input class="in" id="pwC" type="password" autocomplete="current-password" required></label>
+    <label>NEW PASSWORD (8+ letters)<input class="in" id="pwN" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label>NEW PASSWORD AGAIN<input class="in" id="pwR" type="password" autocomplete="new-password" minlength="8" required></label>
+    <button class="btn go" type="submit" id="pwS">Save new password</button>
+    <button class="btn ghost" type="button" id="pwX">Close</button>
+    <p id="pwM" role="status" style="margin:4px 0 0;font-size:13px;color:var(--dim);min-height:1.2em"></p>
+  </form>
+</div>
 
 <script src="config.js"></script>
 <script>
@@ -253,19 +276,39 @@ function change(a,b){if(!b)return a?null:0;return (a-b)/Math.abs(b)*100}
 
 /* ---------- sign in ---------- */
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const LOGIN_DOMAIN=CFG.loginDomain||'bidayah.store';
+function loginEmail(id){id=String(id||'').trim().toLowerCase();if(!id)return'';return id.includes('@')?id:id+'@'+LOGIN_DOMAIN}
+async function isTeam(u){const list=CFG.teamHashes||[];if(!list.length)return true;return list.includes(await sha(String(u.email||'').trim().toLowerCase()))}
+function loginErr(e){const c=e&&e.code||'';
+  if(/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c))return 'Login ID or password is wrong.';
+  if(/too-many-requests/.test(c))return 'Too many tries. Wait a few minutes and try again.';
+  if(/operation-not-allowed/.test(c))return 'Password login is not switched on in Firebase yet.';
+  if(/network/.test(c))return 'No internet. Check your connection and try again.';
+  return 'Login did not work. Please try again.'}
 function gateMsg(t,bad){$('gN').textContent=t;$('gN').classList.toggle('err',!!bad)}
 async function init(){
   if(!CFG.firebase||!CFG.firebase.apiKey){gateMsg('Firebase is not set up yet.',1);$('gB').disabled=true;return}
   const m=await import('./fb.js');const app=m.initializeApp(CFG.firebase);F={m,db:m.getFirestore(app),auth:m.getAuth(app)};
   if(CFG.emulator){m.connectFirestoreEmulator(F.db,'127.0.0.1',8085);m.connectAuthEmulator(F.auth,'http://127.0.0.1:9099',{disableWarnings:true})}
-  m.getRedirectResult(F.auth).catch(()=>{});
   m.onAuthStateChanged(F.auth,async u=>{user=u;unsubs.forEach(f=>f());unsubs=[];ready.clear();
     if(!u){$('login').hidden=false;$('app').hidden=true;return}
-    if(CFG.ownerHash&&(await sha(String(u.email||'').trim().toLowerCase()))!==CFG.ownerHash){gateMsg(`${u.email} is not the BIDAYAH owner account. Sign in with the owner Gmail.`,1);m.signOut(F.auth);return}
+    if(!(await isTeam(u))){gateMsg('This login is not part of the BIDAYAH team.',1);m.signOut(F.auth);return}
     $('login').hidden=true;$('app').hidden=false;setSync('','Loading…');listen(u,0)});
 }
-$('gB').addEventListener('click',async()=>{if(!F)return;gateMsg('Opening Google…');const p=new F.m.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
-  try{await F.m.signInWithPopup(F.auth,p)}catch(e){if(/popup|cancelled-popup/.test(e.code||''))F.m.signInWithRedirect(F.auth,p);else gateMsg('Sign-in did not finish. Please try again.',1)}});
+$('lF').addEventListener('submit',async e=>{e.preventDefault();if(!F)return;
+  const em=loginEmail($('lId').value),pw=$('lPw').value;if(!em||!pw){gateMsg('Type your login ID and password.',1);return}
+  $('gB').disabled=true;gateMsg('Checking…');
+  try{await F.m.signInWithEmailAndPassword(F.auth,em,pw);$('lPw').value='';gateMsg('')}catch(err){gateMsg(loginErr(err),1)}
+  $('gB').disabled=false});
+$('pwO').addEventListener('click',()=>{$('pwF').reset();$('pwM').textContent='';$('pw').hidden=false;$('pwC').focus()});
+$('pwX').addEventListener('click',()=>{$('pw').hidden=true});
+$('pwF').addEventListener('submit',async e=>{e.preventDefault();const msg=(t,bad)=>{$('pwM').textContent=t;$('pwM').classList.toggle('err',!!bad)};
+  const c=$('pwC').value,n=$('pwN').value;if(n.length<8){msg('Use at least 8 letters or numbers.',1);return}
+  if(n!==$('pwR').value){msg('The two new passwords are not the same.',1);return}
+  if(!user)return;$('pwS').disabled=true;msg('Saving…');
+  try{await F.m.reauthenticateWithCredential(user,F.m.EmailAuthProvider.credential(user.email,c));await F.m.updatePassword(user,n);$('pwF').reset();msg('New password saved. Use it next time you log in.')}
+  catch(err){msg(/invalid-credential|wrong-password/.test(err.code||'')?'Current password is wrong.':/weak-password/.test(err.code||'')?'Pick a longer password.':loginErr(err),1)}
+  $('pwS').disabled=false});
 $('out').addEventListener('click',()=>F&&F.m.signOut(F.auth));
 
 /* ---------- live data ---------- */
