@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#07080d">
+<meta name="theme-color" content="#050505">
+<script>try{if(localStorage.getItem("bdyTheme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <title>BIDAYAH STORE REPORT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -282,6 +283,54 @@ header.top{position:sticky;top:0;z-index:10;margin:0;padding:calc(10px + env(saf
 @media(min-width:640px){.modal{place-items:center;padding:20px}.mbox{border-radius:28px;padding-bottom:20px}}
 @keyframes sheet{from{transform:translateY(40px) scale(.97);opacity:0}}@keyframes fade{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.big span,.wb,.lbox{opacity:1;transform:none;filter:none;animation:none}}
+
+/* ===== theme switch + light mode ===== */
+:root{--line:rgba(255,255,255,.08)}
+.thm .moon{display:none}html[data-theme=light] .thm .sun{display:none}html[data-theme=light] .thm .moon{display:block}
+.thm svg{transition:transform .6s var(--spring)}.thm:active svg{transform:rotate(-40deg) scale(.8)}
+.lthm{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;z-index:5}
+html.tswitch *,html.tswitch *::before{transition:background-color .5s ease,color .5s ease,border-color .5s ease,fill .5s ease,stroke .5s ease!important}
+html[data-theme=light]{--ink:#1b1713;--dim:rgba(27,23,19,.62);--mute:rgba(27,23,19,.45);--line:rgba(27,23,19,.09);--em:#059669;--rose:#e11d48;background:#f5f1ea;color-scheme:light}
+html[data-theme=light] body{color:var(--ink)}
+html[data-theme=light] .sky{background:#f5f1ea}
+html[data-theme=light] .sky .ray{background:radial-gradient(ellipse 48% 62% at 104% 30%,#fff 0%,#fff3dc 12%,#f3d9a8 26%,rgba(236,196,130,.45) 42%,rgba(236,196,130,.12) 60%,transparent 76%);filter:blur(8px)}
+@media(max-width:700px){html[data-theme=light] .sky .ray{background:radial-gradient(ellipse 80% 58% at 93% 16%,#fff 0%,#fff3dc 12%,#f3d9a8 26%,rgba(236,196,130,.45) 42%,rgba(236,196,130,.12) 60%,transparent 78%)}}
+html[data-theme=light] .sky .dust{opacity:0}
+html[data-theme=light] .big span{-webkit-text-stroke:1px rgba(60,40,15,.14);background-image:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%),linear-gradient(180deg,rgba(40,28,14,.75),rgba(120,90,50,.18) 88%)}
+html[data-theme=light] .wb{color:rgba(40,30,20,.75)}html[data-theme=light] .wb b{color:#b07226}
+html[data-theme=light] .lbox,html[data-theme=light] .mbox{background:rgba(255,255,255,.72);border-color:rgba(60,40,15,.1);box-shadow:0 30px 70px rgba(120,90,50,.18),inset 0 1px 0 #fff}
+html[data-theme=light] .lf label{color:rgba(40,30,20,.55)}
+html[data-theme=light] .fi svg,html[data-theme=light] .show{color:rgba(40,30,20,.5)}
+html[data-theme=light] #gN{color:rgba(40,30,20,.5)}
+html[data-theme=light] .in{background-color:rgba(255,255,255,.75);border-color:rgba(60,40,15,.14);color:var(--ink)}
+html[data-theme=light] select.in{background-image:linear-gradient(45deg,transparent 50%,#1b1713 50%),linear-gradient(135deg,#1b1713 50%,transparent 50%)}
+html[data-theme=light] select.in option{background:#fff;color:#1b1713}
+html[data-theme=light] #app .glass-card{background:rgba(255,255,255,.62);border-color:rgba(60,40,15,.08);box-shadow:0 14px 40px rgba(120,90,50,.12),inset 0 1px 0 rgba(255,255,255,.9)}
+html[data-theme=light] .btn,html[data-theme=light] .ib{color:var(--ink);border-color:rgba(60,40,15,.12);background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(240,234,224,.8));box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(60,40,15,.06),0 6px 18px rgba(120,90,50,.14)}
+html[data-theme=light] .btn.go{color:#2a1808;background:linear-gradient(180deg,#ffe3b0,#e0a35c 55%,#c98a44);border-color:rgba(200,140,70,.5)}
+html[data-theme=light] .month,html[data-theme=light] .chips{background:rgba(60,40,15,.06);border-color:rgba(60,40,15,.08)}
+html[data-theme=light] .chips button,html[data-theme=light] .seg button{color:rgba(27,23,19,.55)}
+html[data-theme=light] .chips [aria-pressed=true],html[data-theme=light] .seg .ind{background:linear-gradient(180deg,#fff,#f3eee6);box-shadow:0 2px 8px rgba(120,90,50,.18),inset 0 1px 0 #fff;color:var(--ink)}
+html[data-theme=light] .seg{background:rgba(60,40,15,.06);border-color:rgba(60,40,15,.1);box-shadow:none}
+html[data-theme=light] .seg button[aria-pressed=true]{color:var(--ink)}
+html[data-theme=light] .tabs,html[data-theme=light] .dock{background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(236,230,220,.7));border-color:rgba(60,40,15,.1);box-shadow:0 18px 44px rgba(120,90,50,.22),inset 0 1px 0 #fff}
+html[data-theme=light] .tabs .ind{background:linear-gradient(180deg,#2a2622,#46403a);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 4px 12px rgba(0,0,0,.2)}
+html[data-theme=light] .tabs button{color:rgba(27,23,19,.55)}html[data-theme=light] .tabs button[aria-current=page]{color:#fff}
+html[data-theme=light] .dock button{color:rgba(27,23,19,.55)}html[data-theme=light] .dock .tip{background:#2a2622;color:#fff}
+html[data-theme=light] .row,html[data-theme=light] .mv,html[data-theme=light] .pl td{border-color:rgba(60,40,15,.08)}
+html[data-theme=light] .pl tr.sum td{border-color:rgba(60,40,15,.22)}
+html[data-theme=light] .mbar{background:rgba(60,40,15,.08)}
+html[data-theme=light] .dsum b{color:var(--ink)}
+html[data-theme=light] .x.ed{color:rgba(27,23,19,.65);border-color:rgba(60,40,15,.12);background:linear-gradient(180deg,#fff,#f1ece4)}
+html[data-theme=light] .sizes input{background:rgba(255,255,255,.75);border-color:rgba(60,40,15,.14);color:var(--ink)}
+html[data-theme=light] .pc img{background:rgba(60,40,15,.06)}
+html[data-theme=light] .modal{background:rgba(60,40,15,.2)}
+html[data-theme=light] .toast{background:rgba(255,255,255,.9);color:var(--ink)}
+html[data-theme=light] .pwl{color:#b07226!important}
+html[data-theme=light] .p-new{color:#be185d}html[data-theme=light] .p-ok{color:#b45309}html[data-theme=light] .p-paid{color:#1d4ed8}html[data-theme=light] .p-shipped{color:#047857}html[data-theme=light] .p-cancelled{color:#57534e;background:rgba(60,40,15,.08)}
+html[data-theme=light] .tag{color:#92400e}html[data-theme=light] .tag.on{color:#047857}
+html[data-theme=light] .pwb{color:var(--dim)}
+html[data-theme=light] .empty{color:var(--dim)}
 </style>
 </head>
 <body>
@@ -289,6 +338,7 @@ header.top{position:sticky;top:0;z-index:10;margin:0;padding:calc(10px + env(saf
 <div class="sky" aria-hidden="true"><i class="ray"></i><i class="dust"></i></div><div id="orbs" hidden></div>
 
 <section id="login">
+  <button class="ib thm lthm" type="button" data-theme-tg aria-label="Switch to light mode" title="Light / dark"><svg class="i sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
   <div class="lwrap">
     <h1 class="big" aria-label="BIDAYAH"><span style="--i:0">B</span><span style="--i:1">I</span><span style="--i:2">D</span><span style="--i:3">A</span><span style="--i:4">Y</span><span style="--i:5">A</span><span style="--i:6">H</span></h1>
     <p class="wb">Welcome back, <b>Anju &amp; Shinu</b></p>
@@ -313,7 +363,7 @@ header.top{position:sticky;top:0;z-index:10;margin:0;padding:calc(10px + env(saf
         <strong id="mLbl"></strong>
         <button id="mNext" class="ib" aria-label="Next month"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
       </div>
-      <div class="av" id="av" aria-hidden="true">A</div>
+      <button class="ib thm" type="button" data-theme-tg aria-label="Switch to light mode" title="Light / dark"><svg class="i sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
       <button class="ib" id="out" aria-label="Sign out" title="Sign out"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button>
     </div>
     <div class="hi"><b id="hiT">Hello</b><span id="hiD"></span></div>
@@ -450,8 +500,14 @@ async function init(){
     if(!(await isTeam(u))){gateMsg('This login is not part of the BIDAYAH team.',1);m.signOut(F.auth);return}
     $('login').hidden=true;$('app').hidden=false;$('orbs').hidden=false;greet(u);setSync('','Loading…');listen(u,0)});
 }
+function setTheme(t,anim){const r=document.documentElement;if(anim){r.classList.add('tswitch');setTimeout(()=>r.classList.remove('tswitch'),650)}
+  if(t==='light')r.dataset.theme='light';else delete r.dataset.theme;try{localStorage.setItem('bdyTheme',t)}catch(e){}
+  document.querySelector('meta[name=theme-color]').content=t==='light'?'#f5f1ea':'#050505';
+  document.querySelectorAll('[data-theme-tg]').forEach(b=>{b.setAttribute('aria-label',t==='light'?'Switch to dark mode':'Switch to light mode')})}
+setTheme(document.documentElement.dataset.theme==='light'?'light':'dark');
+document.addEventListener('click',e=>{if(e.target.closest('[data-theme-tg]'))setTheme(document.documentElement.dataset.theme==='light'?'dark':'light',true)});
 function greet(u){const h=new Date().getHours(),id=String(u.email||'').split('@')[0],who=(CFG.names||{})[id]||id;
-  $('hiT').textContent=(h<12?'Good morning':h<17?'Good afternoon':'Good evening')+(who?', '+who:'');$('av').textContent=(who||'B').slice(0,1).toUpperCase();
+  $('hiT').textContent=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
   $('hiD').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}
 (()=>{
   $('shw').addEventListener('click',()=>{const p=$('lPw'),v=p.type==='password';p.type=v?'text':'password';$('shw').textContent=v?'HIDE':'SHOW';$('shw').setAttribute('aria-label',v?'Hide password':'Show password')});
@@ -536,10 +592,10 @@ function dayChart(r){const[y,mo]=r.m.split('-').map(Number),n=new Date(y,mo,0).g
   const best=v.indexOf(Math.max(...v)),tot=v.reduce((a,b)=>a+b,0);
   return `<div class="dsum"><span><b>${inr(tot)}</b> this month</span><span>${tot?`Best day: <b>${best+1} ${mname(r.m).split(' ')[0]}</b> · ${inr(v[best])}`:'No paid sales yet'}</span></div>
   <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sales for each day of ${mname(r.m,1)}"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4c27a" stop-opacity=".55"/><stop offset="1" stop-color="#f4c27a" stop-opacity="0"/></linearGradient></defs>
-   ${[0,.5,1].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${yy(max*f)}" y2="${yy(max*f)}" stroke="rgba(255,255,255,.07)"/>`).join('')}
+   ${[0,.5,1].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${yy(max*f)}" y2="${yy(max*f)}" style="stroke:var(--line)"/>`).join('')}
    ${area?`<path d="${area}" fill="url(#ga)"/><path class="draw" d="${line}" fill="none" stroke="#f4c27a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pathLength="1"/>`:''}
    ${pts.map((p,i)=>v[i]?`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i===best?4:2.6}" fill="${i===best?'#fff':'#f4c27a'}"><title>${i+1}: ${inr(v[i])}, ${c[i]} order${c[i]===1?'':'s'}</title></circle>`:'').join('')}
-   ${[1,5,10,15,20,25,n].filter((d,i,a)=>a.indexOf(d)===i&&d<=n).map(d=>`<text x="${x(d-1)}" y="${H-8}" fill="rgba(255,255,255,.5)" font-size="10" text-anchor="${d===1?'start':d===n?'end':'middle'}">${d}</text>`).join('')}
+   ${[1,5,10,15,20,25,n].filter((d,i,a)=>a.indexOf(d)===i&&d<=n).map(d=>`<text x="${x(d-1)}" y="${H-8}" style="fill:var(--mute)" font-size="10" text-anchor="${d===1?'start':d===n?'end':'middle'}">${d}</text>`).join('')}
   </svg>`}
 function moving(m){const sold={};CAT.forEach(c=>sold[c.k]=0);D.orders.filter(o=>isSale(o)&&mkey(o.at)===m).forEach(o=>items(o).forEach(i=>{if(i.k in sold)sold[i.k]+=+i.q||0}));
   const st=k=>Object.values((D.products[k]||{}).stock||{}).reduce((a,b)=>a+(+b||0),0);
@@ -555,10 +611,10 @@ function movingPanel(m,i){const M=moving(m);const row=(x,cls)=>`<div class="mv">
 function chart(ms_){const W=340,H=170,pad=22,bw=18,max=Math.max(1,...ms_.map(r=>Math.max(r.revenue,r.net)));const step=(W-pad*2)/ms_.length;
   const y=v=>H-24-(Math.max(0,v)/max)*(H-44);
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sales and net profit for the last six months"><defs><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#e2468a"/></linearGradient></defs>
-   ${[0,.5,1].map(f=>`<line x1="${pad}" x2="${W-pad}" y1="${y(max*f)}" y2="${y(max*f)}" stroke="rgba(255,255,255,.08)"/>`).join('')}
+   ${[0,.5,1].map(f=>`<line x1="${pad}" x2="${W-pad}" y1="${y(max*f)}" y2="${y(max*f)}" style="stroke:var(--line)"/>`).join('')}
    ${ms_.map((r,i)=>{const x=pad+i*step+step/2;return `<rect x="${x-bw}" y="${y(r.revenue)}" width="${bw}" height="${H-24-y(r.revenue)}" rx="5" fill="url(#gs)"><title>${mname(r.m)} sales ${inr(r.revenue)}</title></rect>
      <rect x="${x+2}" y="${y(r.net)}" width="${bw-4}" height="${H-24-y(r.net)}" rx="5" fill="#34d399" opacity=".9"><title>${mname(r.m)} net profit ${inr(r.net)}</title></rect>
-     <text x="${x}" y="${H-6}" fill="${r.m===MON?'#fff':'rgba(255,255,255,.5)'}" font-size="11" text-anchor="middle" font-family="Archivo">${mname(r.m).split(' ')[0]}</text>`}).join('')}</svg>`}
+     <text x="${x}" y="${H-6}" style="fill:${r.m===MON?'var(--ink)':'var(--mute)'}" font-size="11" text-anchor="middle" font-family="Archivo">${mname(r.m).split(' ')[0]}</text>`}).join('')}</svg>`}
 const ST={new:'New',ok:'Code sent',paid:'Paid',shipped:'Shipped',cancelled:'Cancelled'};
 function orow(o){const pr=profitOf(o),sale=isSale(o);
   return `<div class="row"><div class="main"><b>${esc(o.name)||'No name'} <span class="pill p-${esc(o.status)}">${ST[o.status]||esc(o.status)}</span></b><span class="mono">${esc(o.orderId)}</span><span> · ${dstr(o.at)} · ${items(o).map(i=>`${esc(i.name||pname(i.k))} ${esc(i.s)}×${+i.q||1}`).join(', ')}</span></div>
@@ -572,7 +628,7 @@ function vSales(){const r=month(MON);const G=salesGraph(r,[...Array(6)].map((_,i
   <section class="glass-card panel rise" style="--i:2"><div class="chips" id="sf">${[['all','All'],['paid','Paid'],['wait','Waiting payment'],['cancelled','Cancelled']].map(([k,l])=>`<button data-sf="${k}" aria-pressed="${k===salesF}">${l}</button>`).join('')}</div>
    ${L.map(o=>orow(o).replace('</div></div>',`${isPending(o)?`<button class="btn sm ghost" style="margin-top:6px" data-cancel="${esc(o.doc)}">Cancel · put stock back</button>`:''}</div></div>`)).join('')||'<div class="empty">No orders in this view.</div>'}
    ${miss?'<p class="help">* Add the cost price for these pieces on the Stock page or in Purchases, so their profit is right.</p>':''}
-   <p class="help">Orders come in from the website by themselves. Paid and shipped orders count as sales. Confirm payments and send shipping IDs on the <a href="owner.html" style="color:#fff">Orders page</a>.</p></section>`}
+   <p class="help">Orders come in from the website by themselves. Paid and shipped orders count as sales. Confirm payments and send shipping IDs on the <a href="owner.html" style="color:var(--ink)">Orders page</a>.</p></section>`}
 
 function vStock(){const st=stockTotals();
   return `<h2 class="sec">${ic('box')}Stock<small>${st.pcs} pieces · ${inr(st.val)} at cost</small></h2>
