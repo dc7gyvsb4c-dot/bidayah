@@ -318,6 +318,10 @@ details p{margin:8px 0 0;color:#3c3e44;font-size:14px;line-height:1.6}
 
 button[data-out]{opacity:.38;text-decoration:line-through}
 .left-note{font-size:12px;color:#d23a7a;margin:6px 0 0;min-height:16px}
+.stk{font:600 12.5px Archivo;letter-spacing:.02em;margin:8px 0 0;min-height:18px;display:flex;align-items:center;gap:6px;color:#1a7a4c}
+.stk::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.stk.fast{color:#c2410c}.stk.out{color:#9e1b32}.stk.wait{color:#8a8590}
+.badge2.out{background:#4a4650}.badge2.fast{background:#c2410c;text-transform:none;letter-spacing:.02em}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -349,7 +353,7 @@ button[data-out]{opacity:.38;text-decoration:line-through}
   <div class="thumbs" id="pThumbs"></div>
   <div><span class="mono" style="color:var(--dim)" id="pCat"></span><h2 id="pName"></h2><div class="price" id="pPrice"></div></div>
   <div><div class="lab mono">Colour · <span id="pCol" style="color:var(--ink)"></span></div></div>
-  <div><div class="lab mono">Size</div><div class="chips" id="pSize"></div></div>
+  <div><div class="lab mono">Size</div><div class="chips" id="pSize"></div><p class="stk wait" id="pStock" role="status">Checking stock…</p></div>
   <div class="buy"><div class="qty"><button id="qm" aria-label="Less">−</button><span id="qv">1</span><button id="qp" aria-label="More">+</button></div><button class="add" id="add">Add to bag</button></div>
   <button class="upl ghost" id="pTry" style="justify-content:center"><svg style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6" viewBox="0 0 24 24"><path d="M12 7a2 2 0 1 1 2-2"/><path d="M12 7v2L3 16h18l-9-7"/></svg>Try it on in the fitting room</button>
   <p class="small">Free delivery over ₹1,999 · easy 7-day returns</p>
@@ -723,7 +727,7 @@ let qty=1,size=null,seq=[],vi=0,auto=null,showing='360';
 function seqFor(p){const s=[[0,0],[4,0],[1,0],[2,0],[3,0],[4,1]];if(p.v>5)s.splice(3,0,[5,0]);return s}
 function showView(){const[v,m]=seq[vi];const img=$('vImg');img.className=m?'mir':'';img.src=`g/${sel.p.k}_v${v}.webp`;img.alt=`${sel.p.name}, view ${vi+1} of ${seq.length}`;[...$('vDots').children].forEach((d,i)=>d.classList.toggle('on',i===vi))}
 function openPanel(g){const p=g.p;$('pCat').textContent=p.cat+' · Drop 01';$('pName').textContent=p.name;$('pPrice').textContent=p.price;$('pDesc').textContent=p.desc;$('pCare').textContent=p.care;$('pCol').textContent=p.col;
-  $('pSize').innerHTML=p.sizes.map(s=>`<button aria-pressed="false"${left(p.k,s)<=0?' data-out aria-label="'+s+', sold out"':''}>${s}</button>`).join('');size=null;qty=1;$('qv').textContent=1;
+  size=null;qty=1;$('qv').textContent=1;paintSizes(p);
   seq=seqFor(p);vi=0;$('vDots').innerHTML=seq.map(()=>'<i></i>').join('');showing='360';$('vBadge').style.display='';showView();
   let th=`<button class="t360" aria-pressed="true" data-t="360">360°</button>`;if(p.m)th+=`<button data-t="g/${p.k}_m.jpg" aria-pressed="false"><img src="g/${p.k}_m.jpg" alt="${p.name} worn by a model"></button>`;
   for(let i=0;i<p.d;i++)th+=`<button data-t="g/${p.k}_d${i}.jpg" aria-pressed="false"><img src="g/${p.k}_d${i}.jpg" alt="${p.name}, close-up ${i+1}" loading="lazy"></button>`;
@@ -737,7 +741,7 @@ let vd=null;const v3=$('v360');
 v3.addEventListener('pointerdown',e=>{if(showing!=='360')return;vd={x:e.clientX,acc:0};clearInterval(auto);v3.setPointerCapture(e.pointerId)});
 v3.addEventListener('pointermove',e=>{if(!vd)return;vd.acc+=e.clientX-vd.x;vd.x=e.clientX;while(Math.abs(vd.acc)>38){const d=vd.acc>0?-1:1;vd.acc+=d*38;vi=(vi+d+seq.length)%seq.length;showView()}});
 v3.addEventListener('pointerup',()=>{vd=null});
-$('pSize').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-out')){toast(`Size ${b.textContent} is sold out`);return}[...$('pSize').children].forEach(x=>x.setAttribute('aria-pressed',x===b));size=b.textContent;const n=left(sel.p.k,size);if(n<=5)toast(`Only ${n} left in size ${size}`)});
+$('pSize').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-out')){toast(STOCK_OK?`Size ${b.textContent} is out of stock`:'Checking stock, one moment…');return}[...$('pSize').children].forEach(x=>x.setAttribute('aria-pressed',x===b));size=b.textContent;stockLine(sel.p);const n=left(sel.p.k,size);if(n<5)toast(`Moving fast · only ${n} left in size ${size}`)});
 $('qm').addEventListener('click',()=>{qty=Math.max(1,qty-1);$('qv').textContent=qty});$('qp').addEventListener('click',()=>{qty=Math.min(9,qty+1);$('qv').textContent=qty});
 $('add').addEventListener('click',()=>{if(!size){toast('Pick a size first');return}addToCart(sel.p.k,size,qty)});
 /* ---------- favourites ---------- */
@@ -767,7 +771,7 @@ const SW={navy:['#1f3358','#e9e2d3'],ribbon:['#ece5d6','#1a1a1a'],heart:['#f1ebd
 const was=p=>{const n=+p.price.replace(/[^0-9]/g,'');return '₹'+(Math.round(n*1.4/10)*10).toLocaleString('en-IN')};
 function renderStock(){const list=P.filter(p=>cat==='For you'||cat==='New in'||p.cat===cat);$('stN').textContent=list.length+' pieces';
   $('cats').innerHTML=CATS.map(c=>`<button aria-pressed="${c===cat}">${c}</button>`).join('');
-  $('grid').innerHTML=list.map((p,i)=>`<article class="card" data-k="${p.k}"><div class="ph"><img class="a" src="g/${p.k}_v0.webp" alt="${p.name}, front view" loading="lazy"><img class="b" src="g/${p.k}_v4.webp" alt="" loading="lazy">${i%3===0?'<span class="badge2">New in</span>':''}<button class="fab try" data-try="${p.k}" aria-label="Try ${p.name} on">${HANGER}</button><button class="fab bag" data-bag="${p.k}" aria-label="Add ${p.name} to bag"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M12 12v5M9.5 14.5h5"/></svg></button></div>
+  $('grid').innerHTML=list.map((p,i)=>`<article class="card" data-k="${p.k}"><div class="ph"><img class="a" src="g/${p.k}_v0.webp" alt="${p.name}, front view" loading="lazy"><img class="b" src="g/${p.k}_v4.webp" alt="" loading="lazy">${badge(p,i)}<button class="fab try" data-try="${p.k}" aria-label="Try ${p.name} on">${HANGER}</button><button class="fab bag" data-bag="${p.k}" aria-label="Add ${p.name} to bag"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M12 12v5M9.5 14.5h5"/></svg></button></div>
    <div class="info"><div class="nm"><span>${p.name}</span><button data-fav aria-pressed="${FAV.has(p.k)}" aria-label="Save ${p.name}"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button></div><div class="pr">${p.price}<s>${was(p)}</s></div><div class="promo">Drop 01 launch price · free delivery over ₹1,999</div><div class="sw">${SW[p.k].map(c=>`<i style="background:${c}"></i>`).join('')}</div></div></article>`).join('')}
 const HANGER=`<svg viewBox="0 0 24 24"><path d="M12 7a2 2 0 1 1 2-2"/><path d="M12 7v2L3 16h18l-9-7"/></svg>`;
 function openStock(){if(mode!=='walk'&&mode!=='product')return;if(mode==='product')back();overlay=true;renderStock();document.body.classList.add('stock-open');$('sheet').setAttribute('aria-hidden','false');$('sheet').scrollTop=0}
@@ -776,7 +780,7 @@ $('oStock').addEventListener('click',openStock);$('stX').addEventListener('click
 $('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.textContent;renderStock()});
 $('grid').addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){toggleFav(f.closest('.card').dataset.k);return}
   const t=e.target.closest('[data-try]');if(t){closeStock();openTrial(t.dataset.try);return}
-  const b=e.target.closest('[data-bag]');if(b){const p=P.find(p=>p.k===b.dataset.bag);addToCart(p.k,p.sizes[Math.min(1,p.sizes.length-1)],1);return}
+  const b=e.target.closest('[data-bag]');if(b){const p=P.find(p=>p.k===b.dataset.bag);const pref=p.sizes[Math.min(1,p.sizes.length-1)];addToCart(p.k,left(p.k,pref)>0?pref:(p.sizes.find(z=>left(p.k,z)>0)||pref),1);return}
   const c=e.target.closest('.card');if(!c)return;const g=G.find(g=>g.p.k===c.dataset.k);closeStock();setTimeout(()=>focus(g),450)});
 
 /* ---------- fitting room: a model turns 360°; tap a piece and she wears it ---------- */
@@ -832,12 +836,31 @@ let cart=load('bdy_cart',[]).filter(i=>P.some(p=>p.k===i.k));
 function saveCart(){store('bdy_cart',cart);$('bagN').textContent=cart.reduce((a,i)=>a+i.q,0)}
 saveCart();
 /* ---------- live stock (set in the BIDAYAH STORE REPORT dashboard) ---------- */
-let STOCK={};   // k -> {S:n,...}; a piece with no entry is not tracked and has no limit
-function left(k,s){const st=STOCK[k];if(!st)return 99;const inBag=cart.filter(i=>i.k===k&&i.s===s).reduce((a,i)=>a+i.q,0);return Math.max(0,(+st[s]||0)-inBag)}
-let stockP=null;
-function loadStock(){return stockP=(async()=>{try{const {m,db}=await fb();const snap=await m.getDocs(m.collection(db,'products'));const n={};snap.forEach(d=>{const st=d.data().stock;if(st&&typeof st==='object')n[d.id]=st});STOCK=n}catch(e){}})()}
-setTimeout(loadStock,1200);
-function addToCart(k,size,q){const n=left(k,size);if(n<=0){toast(`Sorry, size ${size} is sold out`);return}if(q>n){toast(`Only ${n} more left in size ${size}`);q=n}const f=cart.find(i=>i.k===k&&i.s===size);if(f)f.q=Math.min(9,f.q+q);else cart.push({k,s:size,q});saveCart();const p=P.find(p=>p.k===k);toast(`${p.name} · ${size} × ${q} added to bag`)}
+let STOCK={},STOCK_OK=false;   // k -> {S:n,...}. A piece is for sale only once stock is added for it in the BIDAYAH STORE REPORT.
+const have=(k,s)=>{const st=STOCK[k];return st?Math.max(0,+st[s]||0):0};
+function left(k,s){const inBag=cart.filter(i=>i.k===k&&i.s===s).reduce((a,i)=>a+i.q,0);return Math.max(0,have(k,s)-inBag)}
+const totalOf=p=>p.sizes.reduce((a,z)=>a+have(p.k,z),0);
+function badge(p,i){if(!STOCK_OK)return i%3===0?'<span class="badge2">New in</span>':'';const n=totalOf(p);
+  if(!n)return '<span class="badge2 out">Out of stock</span>';if(n<5)return `<span class="badge2 fast">Moving fast · only ${n} left</span>`;return i%3===0?'<span class="badge2">New in</span>':''}
+function paintSizes(p){$('pSize').innerHTML=p.sizes.map(z=>{const out=left(p.k,z)<=0;return `<button aria-pressed="${z===size}"${out?` data-out aria-label="${z}, ${STOCK_OK?'out of stock':'checking stock'}"`:''}>${z}</button>`}).join('');stockLine(p)}
+function stockLine(p){const e=$('pStock');if(!e)return;let t,c;
+  if(!STOCK_OK){t='Checking stock…';c='wait'}
+  else{const n=totalOf(p),ns=size?have(p.k,size):null;
+    if(!n){t='Out of stock';c='out'}
+    else if(ns!=null&&ns<=0){t=`Size ${size} is out of stock`;c='out'}
+    else if(ns!=null&&ns<5){t=`Moving fast · only ${ns} left in size ${size}`;c='fast'}
+    else if(ns==null&&n<5){t=`Moving fast · only ${n} left`;c='fast'}
+    else{t='In stock';c=''}}
+  e.textContent=t;e.className='stk '+c}
+function stockUI(){if(sel&&$('panel').classList.contains('on')){if(size&&left(sel.p.k,size)<=0)size=null;paintSizes(sel.p)}
+  if(document.body.classList.contains('stock-open'))renderStock();if(document.body.classList.contains('fav-open'))renderFavs()}
+let stockP=null,stockUnsub=null;
+function takeStock(snap){const n={};snap.forEach(d=>{const st=d.data().stock;if(st&&typeof st==='object')n[d.id]=st});STOCK=n;STOCK_OK=true;stockUI()}
+function loadStock(){if(stockP)return stockP;return stockP=(async()=>{try{const {m,db}=await fb();takeStock(await m.getDocs(m.collection(db,'products')));
+    if(!stockUnsub)stockUnsub=m.onSnapshot(m.collection(db,'products'),takeStock,()=>{stockUnsub=null})}   // keep it live while the page is open
+  catch(e){stockP=null;setTimeout(loadStock,4000)}})()}
+setTimeout(loadStock,600);
+function addToCart(k,size,q){const n=left(k,size);if(n<=0){toast(STOCK_OK?`Sorry, size ${size} is out of stock`:'Checking stock, one moment…');if(!STOCK_OK)loadStock();return}if(q>n){toast(`Only ${n} more left in size ${size}`);q=n}const f=cart.find(i=>i.k===k&&i.s===size);if(f)f.q=Math.min(9,f.q+q);else cart.push({k,s:size,q});saveCart();const p=P.find(p=>p.k===k);toast(`${p.name} · ${size} × ${q} added to bag`)}
 const totals=()=>{const sub=cart.reduce((a,i)=>a+num(P.find(p=>p.k===i.k))*i.q,0);const del=sub>=1999||!sub?0:49;return{sub,del,tot:sub+del}};
 function renderCart(){const n=cart.reduce((a,i)=>a+i.q,0);$('cN').textContent=n?n+' item'+(n>1?'s':''):'';
   if(!cart.length){$('cItems').innerHTML='<div class="c-empty">Your bag is empty.<br>Tap “Add to bag” on any piece.</div>';$('cRest').hidden=true;return}
@@ -859,8 +882,9 @@ function orderText(o){return `Hi BIDAYAH! I'd like to order 🛍️\n\nOrder ID:
 let order=load('bdy_order',null);if(order&&!order.doc){order=null;try{localStorage.removeItem('bdy_order')}catch(e){}}
 const CFG=window.BDY||{};let WA=digits(CFG.wa||WA_NUMBER);
 let FB=null;
+let FBP=null;   // one Firebase start, even when stock, orders and the order page ask for it at the same moment
 async function fb(){if(FB)return FB;if(!CFG.firebase||!CFG.firebase.apiKey)throw new Error('Ordering opens very soon. Please try again later.');
-  const m=await import('./fb.js');const app=m.initializeApp(CFG.firebase);FB={m,db:m.getFirestore(app)};if(CFG.emulator)m.connectFirestoreEmulator(FB.db,'127.0.0.1',8085);return FB}
+  return FBP||(FBP=(async()=>{const m=await import('./fb.js');const app=m.initializeApp(CFG.firebase);const db=m.getFirestore(app);if(CFG.emulator)m.connectFirestoreEmulator(db,'127.0.0.1',8085);FB={m,db};return FB})().catch(e=>{FBP=null;throw e}))}
 const rid=n=>{const a='abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';crypto.getRandomValues(new Uint32Array(n)).forEach(v=>s+=a[v%a.length]);return s};
 const newId=()=>'BDY-'+rid(6).toUpperCase().replace(/[^A-Z0-9]/g,'X');
 const nice=e=>{const c=e&&e.code||'';return c.includes('permission')?'Your order could not be saved. Please refresh the page and try again.':c.includes('unavailable')||c.includes('network')?'No internet connection. Check it and try again.':e&&e.message||'Something went wrong. Please try again.'};
@@ -873,13 +897,12 @@ $('cForm').addEventListener('submit',async e=>{e.preventDefault();const v=k=>$(k
   try{const {m,db}=await fb();const t=totals(),key=rid(24),id=newId();
     const items=cart.map(i=>{const p=P.find(p=>p.k===i.k);return{k:i.k,name:p.name,s:i.s,q:i.q,price:num(p)}});
     const data={orderId:id,at:m.serverTimestamp(),status:'new',items,sub:t.sub,del:t.del,tot:t.tot,name:v('fN').slice(0,80),phone:v('fP').slice(0,24),addr:v('fA').slice(0,300),city:v('fC').slice(0,60),pin:v('fZ').slice(0,10),utr:'',ship:''};
-    await (stockP||loadStock());
-    if(!Object.keys(STOCK).length)await m.setDoc(m.doc(db,'orders',key),data);
-    else for(let tries=0;;tries++){try{await m.runTransaction(db,async tx=>{
+    await loadStock();
+    for(let tries=0;;tries++){try{await m.runTransaction(db,async tx=>{
       const ks=[...new Set(items.map(i=>i.k))],snaps={};
       for(const k of ks)snaps[k]=await tx.get(m.doc(db,'products',k));
       const mv={},ups=[];
-      for(const k of ks){const sn=snaps[k];const st=sn.exists()&&sn.data().stock;if(!st||typeof st!=='object'){delete STOCK[k];continue}
+      for(const k of ks){const sn=snaps[k];const st=sn.exists()&&sn.data().stock;if(!st||typeof st!=='object'){const e=new Error(`${P.find(p=>p.k===k).name} is out of stock. Please remove it from your bag.`);e.code='stock';throw e}
         STOCK[k]={...st};const ns={...st};
         for(const i of items.filter(i=>i.k===k)){const have=+ns[i.s]||0;if(have<i.q){const pn=P.find(p=>p.k===k).name;const e=new Error(have?`Only ${have} left of ${pn} in size ${i.s}. Please change your bag.`:`${pn} in size ${i.s} just sold out. Please remove it from your bag.`);e.code='stock';throw e}
           ns[i.s]=have-i.q;mv[k+'_'+i.s]=(mv[k+'_'+i.s]||0)+i.q}
