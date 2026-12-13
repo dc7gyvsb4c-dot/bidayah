@@ -535,12 +535,24 @@ async function listen(u,tries){const m=F.m;try{await u.getIdToken()}catch(e){}
   const on=(name,q,fn)=>unsubs.push(m.onSnapshot(q,s=>{fn(s);if(!s.metadata.fromCache)ready.add(name);setSync(ready.size>=5?'ok':'',ready.size>=5?'Live':'Loading…');render()},
     e=>{if(e.code==='permission-denied'){if(!denied){denied=true;if(tries<3&&user===u){listen(u,tries+1);return}
       setSync('bad',name==='orders'?'This account can’t read orders':'Publish the new Firestore rules to use this part');render()}}else setSync('bad','Offline · reload to reconnect')}));
-  on('orders',m.query(m.collection(F.db,'orders'),m.orderBy('at','desc'),m.limit(3000)),s=>D.orders=s.docs.map(d=>({...d.data(),doc:d.id})));
+  on('orders',m.query(m.collection(F.db,'orders'),m.orderBy('at','desc'),m.limit(3000)),s=>{D.orders=s.docs.map(d=>({...d.data(),doc:d.id}));newOrders(s)});
   on('products',m.collection(F.db,'products'),s=>{D.products={};s.docs.forEach(d=>D.products[d.id]=d.data())});
   on('costs',m.collection(F.db,'costs'),s=>{D.costs={};s.docs.forEach(d=>D.costs[d.id]=d.data())});
   on('purchases',m.collection(F.db,'purchases'),s=>D.purchases=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>ms(b.at)-ms(a.at)));
   on('expenses',m.collection(F.db,'expenses'),s=>D.expenses=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>ms(b.at)-ms(a.at)));
 }
+
+/* ---------- new website order alert: sound, message and a count in the tab title ---------- */
+let knownOrders=null,actx=null;
+document.addEventListener('pointerdown',()=>{if(!actx)try{actx=new AudioContext()}catch(e){}},{once:true});
+function beep(){if(!actx)return;try{[0,.18,.36].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880+t*1200;g.gain.setValueAtTime(.0001,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.3,actx.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+t+.16);o.connect(g).connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.2)})}catch(e){}}
+function newOrders(s){if(s.metadata.fromCache)return;
+  const ids=new Set(D.orders.map(o=>o.doc));
+  if(knownOrders){const added=D.orders.filter(o=>!knownOrders.has(o.doc));
+    if(added.length){beep();toast(`🔔 ${added.length} new website order${added.length>1?'s':''}: ${added.map(o=>o.orderId+' · '+inr(o.tot)).join(', ')}`);
+      try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}}}
+  knownOrders=ids;const fresh=D.orders.filter(o=>o.status==='new').length;
+  document.title=(fresh?`(${fresh}) `:'')+'BIDAYAH STORE REPORT'}
 
 /* ---------- render ---------- */
 const TABS=[['home','Overview','home'],['sales','Sales','cart'],['stock','Stock','box'],['buy','Purchases','truck'],['exp','Expenses','receipt'],['rep','Reports','file']];

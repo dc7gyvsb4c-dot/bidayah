@@ -913,7 +913,11 @@ $('cForm').addEventListener('submit',async e=>{e.preventDefault();const v=k=>$(k
       catch(e){if(tries>=2||!String(e&&e.code).includes('permission'))throw e;await new Promise(r=>setTimeout(r,400))}}   // someone else bought at the same moment: read the stock again
     order={doc:key,id,at:Date.now(),status:'new',items,...t,name:data.name,phone:data.phone,addr:data.addr,city:data.city,pin:data.pin,utr:'',ship:''};store('bdy_order',order);
     $('cNote').textContent='';cart=[];saveCart();closeCart();showOrder();openWa(WA,orderText(order))}
-  catch(err){$('cNote').textContent=nice(err)}
+  catch(err){$('cNote').textContent=nice(err);
+    if(err&&err.code!=='stock'&&cart.length){   // the order did not save (internet or server problem): never lose the sale, offer WhatsApp as a backup
+      const t=totals(),bk={id:newId(),at:Date.now(),items:cart.map(i=>{const p=P.find(p=>p.k===i.k);return{k:i.k,name:p.name,s:i.s,q:i.q,price:num(p)}}),...t,name:v('fN'),phone:v('fP'),addr:v('fA'),city:v('fC'),pin:v('fZ')};
+      const a=document.createElement('a');a.href=waLink(WA,orderText(bk)+'\n\n(Website could not save this order. Please add it.)');a.target='_blank';a.rel='noopener';a.textContent='Send this order on WhatsApp instead';a.style.cssText='display:block;margin-top:8px;font-weight:700;text-decoration:underline';
+      $('cNote').append(' ',a)}}
   finally{btn.disabled=false;btn.style.opacity=''}});
 let unsub=null;
 function setSteps(st){const s=document.querySelectorAll('#oSteps>div');const lvl={new:1,ok:2}[st]??3;s.forEach((d,i)=>{d.className=i<lvl?'ok':i===lvl?'now':'';d.querySelector('i').textContent=i<lvl?'✓':i+1});
