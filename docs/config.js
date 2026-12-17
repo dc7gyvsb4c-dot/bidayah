@@ -3,7 +3,7 @@ window.BDY = {
   brand: "BIDAYAH",        // store name shown on every page (change it here if the name changes)
   tagline: "Every look is a beginning",
   email: "bidayahofficialstore@gmail.com",   // shown on the Help & contact page
-  instagram: "",           // Instagram handle without @, e.g. "bidayah.store". Empty = link hidden
+  instagram: "bidayah.official",         // Instagram handle without @, e.g. "bidayah.store". Empty = link hidden
   address: "",             // seller address for the Contact page (needed by Indian e-commerce rules)
   freeOver: 1999,          // free delivery from this order total (₹). Must match the 3D store
   delivery: 49,            // delivery charge below that (₹)
