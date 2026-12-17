@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BIDAYAH 3D store · walk in and shop</title>
-<meta name="description" content="Walk into the BIDAYAH 3D store: turn each piece 360°, try it on in the fitting room and order on WhatsApp.">
+<meta name="description" content="Walk into the BIDAYAH 3D store: turn each piece 360°, see the close-ups and order on WhatsApp.">
 <meta property="og:title" content="BIDAYAH 3D store"><meta property="og:description" content="Walk in, turn every piece 360° and try it on."><meta property="og:image" content="https://dc7gyvsb4c-dot.github.io/bidayah/og.jpg"><meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#161616">
 <meta name="claude:search" content="A walk-in 3D virtual clothing store for BIDAYAH, built in WebGL. A bright white boutique with soft curved walls, warm glowing LED lines, a flowing purple, pink and orange sculpted ceiling, arched shelf niches, a glossy oval island, gold-potted plants and a reflective white floor. Visitors walk forward past real garments hung on gold hooks; each garment turns with the viewer using its 360 photos, and tapping one opens a product panel with a 360 viewer, close-ups, size, quantity and add to bag.">
@@ -157,7 +157,9 @@ details p{margin:8px 0 0;color:#3c3e44;font-size:14px;line-height:1.6}
 .card .sw{display:flex;gap:8px;margin-top:10px}
 .card .sw i{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
 .card .sw i:first-child{outline:2px solid var(--ink);outline-offset:2px}
-/* fitting room */
+/* fitting room: switched off (Anju, Dec 17 2026) */
+#oTrial,#pTry,[data-ft],[data-try],#trial{display:none!important}
+
 .trial{position:fixed;inset:0;z-index:29;background:#1a1416 url(trial.jpg) center/cover no-repeat;opacity:0;pointer-events:none;transition:opacity .6s;overflow:hidden;color:#fff}
 .trial-open .trial{opacity:1;pointer-events:auto}
 .trial::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,10,30,.25),rgba(30,10,30,0) 25%,rgba(20,8,16,0) 55%,rgba(20,8,16,.55));pointer-events:none}
