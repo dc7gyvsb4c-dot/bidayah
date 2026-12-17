@@ -30,3 +30,6 @@ Static site on GitHub Pages (folder `docs/`) with orders stored in Firebase Fire
 1. Repo Settings → Pages → Deploy from branch `main`, folder `/docs`.
 2. Firebase console: create project → Firestore (production mode) → Authentication → Sign-in method → Email/Password on → Users → add owner@bidayah.store and partner@bidayah.store, each with its own password → register a Web app.
 3. Put the web config and the WhatsApp number in `docs/config.js`. After both users exist, paste `firestore.rules` into the Firebase console and publish. Log in with the ID before the @ (owner or partner). Change password from the Report page.
+
+## Launch day
+The shop pages carry `<meta name="robots" content="noindex">` so search engines skip them before launch. Remove that line from index.html, shop.html, help.html and store.html on launch day.
