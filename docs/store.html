@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BIDAYAH 3D store</title>
+<title>BIDAYAH 3D store · walk in and shop</title>
+<meta name="description" content="Walk into the BIDAYAH 3D store: turn each piece 360°, try it on in the fitting room and order on WhatsApp.">
+<meta property="og:title" content="BIDAYAH 3D store"><meta property="og:description" content="Walk in, turn every piece 360° and try it on."><meta property="og:image" content="https://dc7gyvsb4c-dot.github.io/bidayah/og.jpg"><meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#161616">
 <meta name="claude:search" content="A walk-in 3D virtual clothing store for BIDAYAH, built in WebGL. A bright white boutique with soft curved walls, warm glowing LED lines, a flowing purple, pink and orange sculpted ceiling, arched shelf niches, a glossy oval island, gold-potted plants and a reflective white floor. Visitors walk forward past real garments hung on gold hooks; each garment turns with the viewer using its 360 photos, and tapping one opens a product panel with a 360 viewer, close-ups, size, quantity and add to bag.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -150,7 +153,7 @@ details p{margin:8px 0 0;color:#3c3e44;font-size:14px;line-height:1.6}
 .card .nm button[aria-pressed=true] svg{fill:#9e1b32;stroke:#9e1b32}
 .card .pr{font:700 18px Archivo;margin-top:4px}
 .card .pr s{font-weight:400;color:var(--dim);margin-left:8px;font-size:15px}
-.card .promo{color:#9e1b32;font-size:14px;margin-top:6px;line-height:1.35}
+.card .promo{color:var(--dim);font-size:14px;margin-top:6px;line-height:1.35}
 .card .sw{display:flex;gap:8px;margin-top:10px}
 .card .sw i{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
 .card .sw i:first-child{outline:2px solid var(--ink);outline-offset:2px}
@@ -279,12 +282,6 @@ details p{margin:8px 0 0;color:#3c3e44;font-size:14px;line-height:1.6}
 .tick svg{width:50px;height:50px;stroke:#fff;fill:none;stroke-width:3}
 @keyframes pop{from{transform:scale(.3);opacity:0}}
 .trk{font:700 22px "JetBrains Mono",monospace;letter-spacing:.08em;background:#fff;border-radius:14px;padding:14px 22px;box-shadow:0 8px 30px rgba(80,30,60,.1)}
-.own{position:fixed;inset:0;z-index:37;background:#f6f3f4;color:var(--ink);display:none;overflow-y:auto;overscroll-behavior:contain}
-.own-open .own{display:block}
-.w-gate{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;max-width:380px;margin:auto;text-align:center}
-.w-gate h3{margin:0;font:700 26px Archivo}
-.w-gate input{width:100%;font:22px "JetBrains Mono",monospace;text-align:center;letter-spacing:.3em;border:1px solid var(--line);border-radius:12px;padding:14px}
-.w-gate[hidden],.w-main[hidden]{display:none!important}
 .w-main{max-width:760px;margin:0 auto;padding:18px 16px 60px;display:flex;flex-direction:column;gap:14px}
 .w-head{display:flex;align-items:center;justify-content:space-between}.w-head h2{margin:2px 0 0;font:700 30px Archivo}.w-head .x{width:44px;height:44px;font-size:24px}
 .w-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -356,7 +353,7 @@ button[data-out]{opacity:.38;text-decoration:line-through}
   <div><div class="lab mono">Size</div><div class="chips" id="pSize"></div><p class="stk wait" id="pStock" role="status">Checking stock…</p></div>
   <div class="buy"><div class="qty"><button id="qm" aria-label="Less">−</button><span id="qv">1</span><button id="qp" aria-label="More">+</button></div><button class="add" id="add">Add to bag</button></div>
   <button class="upl ghost" id="pTry" style="justify-content:center"><svg style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6" viewBox="0 0 24 24"><path d="M12 7a2 2 0 1 1 2-2"/><path d="M12 7v2L3 16h18l-9-7"/></svg>Try it on in the fitting room</button>
-  <p class="small">Free delivery over ₹1,999 · easy 7-day returns</p>
+  <p class="small">Free delivery over ₹1,999 · <a href="help.html#size" style="color:inherit">Size guide</a> · <a href="help.html#returns" style="color:inherit">Returns</a></p>
   <details open><summary class="mono">Description</summary><p id="pDesc"></p></details>
   <details><summary class="mono">Fabric &amp; care</summary><p id="pCare"></p></details>
 </aside>
@@ -429,7 +426,7 @@ button[data-out]{opacity:.38;text-decoration:line-through}
   <div class="o-card" id="oDone" hidden>
     <div class="o-logo">BIDAYAH</div><div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>Order placed!</h2>
     <p>Thank you. Your payment is confirmed and your BIDAYAH order is being packed.</p>
-    <div class="trk-note"><svg style="width:22px;height:22px;fill:#1fa855;flex:none" style="width:20px;height:20px;fill:#fff" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg><span id="oTrkNote">Your <b>tracking ID</b> will be sent to you on WhatsApp once your order ships.</span><span id="oShip" hidden>Shipped! Your shipping ID: <b id="oShipId" class="mono"></b></span></div>
+    <div class="trk-note"><svg style="width:22px;height:22px;fill:#1fa855;flex:none" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg><span id="oTrkNote">Your <b>tracking ID</b> will be sent to you on WhatsApp once your order ships.</span><span id="oShip" hidden>Shipped! Your shipping ID: <b id="oShipId" class="mono"></b></span></div>
     <div class="oid" id="oId2"></div>
     <div class="steps" id="oSum"></div>
     <button class="o-btn" id="oDoneB">Back to the store</button>
@@ -437,9 +434,10 @@ button[data-out]{opacity:.38;text-decoration:line-through}
 </section>
 
 <div class="toast" id="toast" role="status"></div>
-<div class="fail" id="fail"><div><div class="logo" style="margin-bottom:12px">BIDAYAH</div><p>This 3D store needs WebGL. Please open it in an up-to-date browser.</p></div></div>
+<div class="fail" id="fail"><div><div class="logo" style="margin-bottom:12px">BIDAYAH</div><p>This 3D store needs WebGL, which this browser does not have.</p><p><a href="shop.html" style="color:inherit;font-weight:700">Shop the collection here instead →</a></p></div></div>
 
 <script src="config.js"></script>
+<script src="products.js"></script>
 <script src="three.min.js"></script>
 <script>
 (function(){
@@ -451,16 +449,7 @@ let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');
 /* ---------- products (photos: the brand's own 360 sheets) ----------
    v: view count. views 0 front, 1 side A, 2 back, 3 side B, 4 angled, 5 angled back (kurta)
    h: hanging height in metres. d: close-up count. m: on-model photo */
-const P=[
- {k:'navy',name:'Contrast Brushed Hooded Jacket',cat:'Jackets',price:'₹1,490',col:'Navy & cream plaid',h:.98,v:5,d:4,m:1,sizes:['S','M','L','XL'],desc:'An oversized brushed-flannel shirt jacket in navy and cream plaid, with a soft grey jersey hood, chest pocket and dropped shoulders. Wear it open over a white tee.',care:'Brushed cotton blend flannel, jersey hood. Machine wash cold inside out, dry flat.'},
- {k:'ribbon',name:'Ribbon Hooded Lantern Sleeve Sweatshirt',cat:'Knitwear',price:'₹1,490',col:'Cream with black ribbon',h:.92,v:5,d:4,m:1,sizes:['S','M','L','XL'],desc:'A rib-knit zip hoodie in warm cream with black ribbon stripes down full lantern sleeves, a drawstring hood and deep pockets.',care:'Soft rib knit. Hand wash cold, dry flat, do not tumble dry.'},
- {k:'heart',name:'Jacquard V-Neck Drop Shoulder Sweater',cat:'Knitwear',price:'₹1,290',col:'Ivory with red hearts',h:.86,v:5,d:4,m:1,sizes:['S','M','L','XL'],desc:'An ivory pointelle sweater knitted with deep red jacquard hearts, a ribbed V-neck and slouchy balloon sleeves.',care:'Acrylic wool blend. Hand wash cold, reshape and dry flat.'},
- {k:'stripe',name:'Striped Hooded Drop Shoulder Top',cat:'Tops',price:'₹1,190',col:'Sky blue & cream stripe',h:.98,v:5,d:4,m:1,sizes:['S','M','L','XL'],desc:'A brushed knit hooded top in soft sky blue and cream stripes with a layered V-neck and an easy relaxed fit.',care:'Brushed cotton blend. Machine wash cold, dry flat.'},
- {k:'plaid',name:'Pocket Tapered Collar Shirt',cat:'Shirts',price:'₹1,390',col:'Red & cream plaid',h:.92,v:5,d:5,m:0,sizes:['S','M','L','XL'],desc:'A soft brushed flannel shirt in red and cream plaid with a chest pocket, button cuffs and a curved hem, cut loose through the body.',care:'Brushed cotton flannel. Machine wash cold, tumble dry low.'},
- {k:'crochet',name:'Crochet Tie-Front Cardigan Set',cat:'Sets',price:'₹2,490',col:'Wine red & vintage blue',h:1.62,v:5,d:4,m:0,sizes:['XS','S','M','L','XL'],desc:'A cropped wine-red pointelle crochet cardigan with a tie front and scalloped hem, styled with high-rise wide-leg washed denim.',care:'Cardigan: acrylic knit, hand wash cold. Jeans: cotton denim, machine wash cold inside out.'},
- {k:'kurta',name:'Mandarin Collar Long Kurta Set',cat:'Ethnic',price:'₹1,990',col:'Rust brown & ivory',h:1.5,v:6,d:6,m:0,sizes:['XS','S','M','L','XL'],desc:'A long rust-brown kurta with a mandarin collar, button placket and high side slits, paired with ivory wide palazzo pants.',care:'Cotton blend. Machine wash cold, iron on medium.'},
- {k:'dress',name:'Tie-Strap Smocked Tiered Maxi Dress',cat:'Dresses',price:'₹1,890',col:'Cornflower blue',h:1.62,v:5,d:4,m:0,sizes:['XS','S','M','L','XL'],desc:'A flowing cornflower-blue maxi dress with tie-bow straps, a smocked bodice and an asymmetric ruffle tier. Layer it over a white rib top.',care:'Lightweight crinkle chiffon with lining. Hand wash cold, hang to dry.'}
-];
+const P=window.BDY_PRODUCTS;
 
 /* ---------- renderer ---------- */
 const cv=$('c');let R;
@@ -767,12 +756,11 @@ $('fvList').addEventListener('click',e=>{const r=e.target.closest('.fv');if(!r)r
 
 /* ---------- stock we have ---------- */
 const CATS=['For you','New in',...[...new Set(P.map(p=>p.cat))]];let cat='For you';
-const SW={navy:['#1f3358','#e9e2d3'],ribbon:['#ece5d6','#1a1a1a'],heart:['#f1ebdf','#9e1b32'],stripe:['#9fb6d4','#ece5d6'],plaid:['#a8202c','#e9dcc6'],crochet:['#7e1622','#6f88a8'],kurta:['#8a3b22','#efe6d4'],dress:['#7ea6dd','#ffffff']};
-const was=p=>{const n=+p.price.replace(/[^0-9]/g,'');return '₹'+(Math.round(n*1.4/10)*10).toLocaleString('en-IN')};
+const SW=window.BDY_SWATCH||{};
 function renderStock(){const list=P.filter(p=>cat==='For you'||cat==='New in'||p.cat===cat);$('stN').textContent=list.length+' pieces';
   $('cats').innerHTML=CATS.map(c=>`<button aria-pressed="${c===cat}">${c}</button>`).join('');
   $('grid').innerHTML=list.map((p,i)=>`<article class="card" data-k="${p.k}"><div class="ph"><img class="a" src="g/${p.k}_v0.webp" alt="${p.name}, front view" loading="lazy"><img class="b" src="g/${p.k}_v4.webp" alt="" loading="lazy">${badge(p,i)}<button class="fab try" data-try="${p.k}" aria-label="Try ${p.name} on">${HANGER}</button><button class="fab bag" data-bag="${p.k}" aria-label="Add ${p.name} to bag"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M12 12v5M9.5 14.5h5"/></svg></button></div>
-   <div class="info"><div class="nm"><span>${p.name}</span><button data-fav aria-pressed="${FAV.has(p.k)}" aria-label="Save ${p.name}"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button></div><div class="pr">${p.price}<s>${was(p)}</s></div><div class="promo">Drop 01 launch price · free delivery over ₹1,999</div><div class="sw">${SW[p.k].map(c=>`<i style="background:${c}"></i>`).join('')}</div></div></article>`).join('')}
+   <div class="info"><div class="nm"><span>${p.name}</span><button data-fav aria-pressed="${FAV.has(p.k)}" aria-label="Save ${p.name}"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button></div><div class="pr">${p.price}</div><div class="promo">Free delivery over ₹1,999</div><div class="sw">${(SW[p.k]||[]).map(c=>`<i style="background:${c}"></i>`).join('')}</div></div></article>`).join('')}
 const HANGER=`<svg viewBox="0 0 24 24"><path d="M12 7a2 2 0 1 1 2-2"/><path d="M12 7v2L3 16h18l-9-7"/></svg>`;
 function openStock(){if(mode!=='walk'&&mode!=='product')return;if(mode==='product')back();overlay=true;renderStock();document.body.classList.add('stock-open');$('sheet').setAttribute('aria-hidden','false');$('sheet').scrollTop=0}
 function closeStock(){overlay=false;document.body.classList.remove('stock-open');$('sheet').setAttribute('aria-hidden','true')}
@@ -939,9 +927,11 @@ $('oGo').addEventListener('click',async()=>{if(!order)return;const utr=$('oUtr')
     if(WA)openWa(WA,`Payment done ✅\n\nOrder ID: ${order.id}\nUTR: ${utr}\nName: ${order.name}\nTotal: ${inr(order.tot)}`)}
   catch(err){$('oNote').textContent=(err&&err.code||'').includes('permission')?'That code does not match. Use the 4-digit code BIDAYAH sent you on WhatsApp.':nice(err)}
   finally{$('oGo').disabled=false}});
-$('oBack').addEventListener('click',()=>{document.body.classList.remove('order-open');overlay=anyOpen()});
+$('oBack').addEventListener('click',()=>{document.body.classList.remove('order-open');overlay=anyOpen();try{sessionStorage.setItem('bdy_o_hide',order&&order.doc||'')}catch(e){}});
 $('oDoneB').addEventListener('click',()=>{document.body.classList.remove('order-open');overlay=anyOpen();if(order&&order.status==='shipped'){try{localStorage.removeItem('bdy_order')}catch(e){}if(unsub)unsub();unsub=null;order=null}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&order&&order.status!=='shipped'&&!document.body.classList.contains('order-open'))showOrder()});
+// back from WhatsApp: reopen the order screen, unless the customer chose "Keep browsing" or the order is already paid
+const oHidden=()=>{try{return sessionStorage.getItem('bdy_o_hide')===(order&&order.doc)}catch(e){return false}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&order&&(order.status==='new'||order.status==='ok')&&!oHidden()&&!anyOpen())showOrder()});
 
 saveFav();
 

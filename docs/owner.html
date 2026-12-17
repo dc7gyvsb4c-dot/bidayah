@@ -109,6 +109,7 @@ textarea{resize:vertical;min-height:96px}
 </div>
 
 <script src="config.js"></script>
+<script src="products.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -184,6 +185,12 @@ function render(){if(!user)return;
 const first=o=>String(o.name||'').split(' ')[0];
 const okMsg=(o,code)=>`Hi ${first(o)}! ✅ We received your payment for BIDAYAH order ${o.orderId}.\n\nYour code: ${code}\n\nGo back to the BIDAYAH page (the Let's goooo page), enter your payment UTR number and this code to place your order.`;
 const shipMsg=(o,sid)=>`Hi ${first(o)}! 📦 Your BIDAYAH order ${o.orderId} is shipped.\n\nThis is your shipping ID: ${sid}\n\nThank you for shopping with BIDAYAH 💜`;
+/* the customer's phone works out the total, so check it against the catalog before taking payment */
+function priceWarn(o,items){const C=window.BDY_PRODUCTS||[],F=(window.BDY||{}).freeOver||1999,D=(window.BDY||{}).delivery??49;let bad=[];
+  let sub=0;for(const i of items){const p=C.find(p=>p.k===i.k);const real=p?+String(p.price).replace(/[^0-9]/g,''):null;sub+=(real??(+i.price||0))*(+i.q||1);
+    if(real!=null&&+i.price!==real)bad.push(`${esc(i.name)} shows ${inr(+i.price||0)}, price is ${inr(real)}`)}
+  const del=sub>=F||!sub?0:D;if(+o.tot!==sub+del)bad.push(`Total should be ${inr(sub+del)}`);
+  return bad.length?`<p class="note err">⚠ Check before taking payment: ${bad.join(' · ')}</p>`:''}
 function card(o){const st=ST[o.status]||ST.new,ph=digits(o.phone).length>=8,isNew=o.status==='new'&&!o.seen,code=CODES[o.doc];
   const items=Array.isArray(o.items)?o.items:[];
   return `<article class="oc${isNew?' fresh':''}" data-id="${esc(o.doc)}">
@@ -194,6 +201,7 @@ function card(o){const st=ST[o.status]||ST.new,ph=digits(o.phone).length>=8,isNe
   <ul class="items">${items.map(i=>`<li><span>${esc(i.name)} · ${esc(i.s)} × ${+i.q||1}</span><b>${inr((+i.price||0)*(+i.q||1))}</b></li>`).join('')}</ul>
   <div class="items" style="font-size:14px;color:var(--dim)"><li><span>Delivery</span><b>${o.del?inr(o.del):'Free'}</b></li></div>
   <div class="tot"><span>Total</span><span>${inr(o.tot)}</span></div>
+  ${priceWarn(o,items)}
   ${!ph?'<p class="note err">No customer number on this order.</p>':!code?'<p class="note">Preparing the payment code…</p>':`<a class="btn wa" data-act="ok" href="${esc(wa(o.phone,okMsg(o,code)))}" target="_blank" rel="noopener">${o.status==='new'?'Payment OK · send code':'Send code again'}</a>`}
   <div class="row"><label>Payment UTR<input data-k="utr" value="${esc(o.utr)}" placeholder="from the customer" autocomplete="off"></label><span class="code mono">${code?'Code '+esc(code):''}</span></div>
   <div class="row"><label>Shipping ID<input data-k="ship" value="${esc(o.ship)}" placeholder="courier tracking number" autocomplete="off"></label><a class="btn" data-act="ship" target="_blank" rel="noopener" href="${o.ship&&ph?esc(wa(o.phone,shipMsg(o,o.ship))):'#'}" aria-disabled="${!(o.ship&&ph)}">Send</a></div>

@@ -1,5 +1,12 @@
 // BIDAYAH settings. Change these any time and push again.
 window.BDY = {
+  brand: "BIDAYAH",        // store name shown on every page (change it here if the name changes)
+  tagline: "Every look is a beginning",
+  email: "bidayahofficialstore@gmail.com",   // shown on the Help & contact page
+  instagram: "",           // Instagram handle without @, e.g. "bidayah.store". Empty = link hidden
+  address: "",             // seller address for the Contact page (needed by Indian e-commerce rules)
+  freeOver: 1999,          // free delivery from this order total (₹). Must match the 3D store
+  delivery: 49,            // delivery charge below that (₹)
   wa: "917306630358",   // store WhatsApp number with country code, digits only
   loginDomain: "bidayah.store",   // a login ID like "owner" signs in as owner@bidayah.store (no mail is ever sent there)
   names: { owner: "Anju", partner: "Shinu" },   // shown as "Good morning, Anju" after login
